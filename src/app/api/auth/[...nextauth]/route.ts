@@ -25,14 +25,24 @@ const handler = NextAuth({
 
         if (user.error) {
           console.log('llegamos')
-          console.log(user.error)
+          console.log(user)
           throw user;}
-        console.log('no hubo error');
+          console.log('no hubo error');
+          console.log(user)
         
         return user;
       },
     }),
   ],
+  callbacks: {
+    async jwt({ token, user }) {
+      return { ...token, ...user };
+    },
+    async session({ session, token }) {
+      session.user = token as any;
+      return session;
+    },
+  }
 });
 
 export { handler as GET, handler as POST };

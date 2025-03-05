@@ -23,8 +23,12 @@ const handler = NextAuth({
         );
         const user = await res.json();
 
-        if (user.error) throw user;
-
+        if (user.error) {
+          console.log('llegamos')
+          console.log(user.error)
+          throw user;}
+        console.log('no hubo error');
+        
         return user;
       },
     }),

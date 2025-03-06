@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 import SessionAuthProvider from "@/context/SessionAuthProvider";
+import Navbar from "@/componets/NavBar";
 
 
 const geistSans = Geist({
@@ -29,6 +30,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <SessionAuthProvider>
+          <Navbar />
           {children}
         </SessionAuthProvider>
       </body>

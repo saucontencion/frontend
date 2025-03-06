@@ -46,7 +46,10 @@ const handler = NextAuth({
       session.user = token as any;
       return session;
     },
-  }
+  },
+  pages: {
+    signIn: "/login",
+  },
 });
 
 export { handler as GET, handler as POST };

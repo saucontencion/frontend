@@ -36,6 +36,10 @@ const handler = NextAuth({
   ],
   callbacks: {
     async jwt({ token, user }) {
+      console.log('en callback');
+      console.log(token);
+      console.log('en user');
+      console.log(user);
       return { ...token, ...user };
     },
     async session({ session, token }) {

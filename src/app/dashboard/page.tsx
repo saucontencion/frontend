@@ -7,14 +7,14 @@ const Dashboard = () => {
   if (status === "loading") {
     return <p>Loading...</p>;
   }
-  console.log(session?.user?.token);
+  console.log(session?.user?.jwt);
 
   const getCats = async () => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/cats`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${session?.user?.token}`,
+        Authorization: `Bearer ${session?.user?.jwt}`,
       },
     });
     const data = await res.json();

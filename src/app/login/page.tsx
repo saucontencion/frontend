@@ -7,7 +7,7 @@ import { useState } from "react";
 const LoginPage = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const [email, setEmail] = useState<string>("test@test.com");
-  const [password, setPassword] = useState<string>("123123");
+  const [password, setPassword] = useState<string>("123asd");
   const router = useRouter();
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {

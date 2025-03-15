@@ -27,7 +27,7 @@ const handler = NextAuth({
           console.log('llegamos')
           console.log(user)
           throw user;}
-          console.log('no hubo error');
+          console.log('no hubo error, el user es:');
           console.log(user)
         
         return user;
@@ -36,9 +36,9 @@ const handler = NextAuth({
   ],
   callbacks: {
     async jwt({ token, user }) {
-      console.log('en callback');
+      console.log('en callback,el token es: ');
       console.log(token);
-      console.log('en user');
+      console.log('en user, el user es:');
       console.log(user);
       return { ...token, ...user };
     },

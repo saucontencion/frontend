@@ -1,0 +1,32 @@
+/* ver que es lo retorna blueweeb de, si es tan grande como lo que yo retorno */
+https://www.twitch.tv/videos/2354986346?filter=all&sort=time
+https://www.twitch.tv/videos/2355957785?filter=all&sort=time
+
+ver denuevo los 2 videos de tiwcht?, seguir la documentacion?
+
+## Auth V5 
+   - [x] installacion y configuracion
+
+## crear los archivos auth.js
+
+## nest debera compartir la misma clave secreta con la que se firma en nextjs
+
+## crear un api auxiliar para obtener jwt en el cliente
+
+## agregar zod
+## 1. agregar lo de zod y el formulario de sdchn
+**Estimado:** 10-15 minutos  
+**Tareas:**
+- [✔] Instalar e integrar una librería para validar DTO schema en frontend (por ejemplo, zod).
+- [✔] Modificar el proceso de registro para validar de forma segura utilizando.
+
+**Commit sugerido:**  
+`chore(auth): agregar zod y form sdchn de bibliotecas`
+
+## . verificacion de email
+
+
+
+
+<!-- autjs, espera una conexion directa a una base de datos por lo cual deberia entregarle eso, y nestjs, si lo nececita, deberia tener otra conexion a esa base de datos, la parte de autenticacion, se manejaria, compartiendo, la palabra secreta de jwt -->
+<!-- pasarlo por nestjs, seria redundante, seguramente cada uno su string de conexion -->

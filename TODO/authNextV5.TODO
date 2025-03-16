@@ -7,10 +7,13 @@ ver denuevo los 2 videos de tiwcht?, seguir la documentacion?
 ## Auth V5 
 
    - [x] installacion y configuracion npm install next-auth@beta
-    - [x] enviroment variable mandatory AUTH_SECRET
+     - [x] enviroment variable mandatory AUTH_SECRET
    - [x] Configure:reate the Auth.js config file and object
-    - [x] auth.ts, api/route.ts, midlleware.ts 
-## crear los archivos auth.js
+     - [x] auth.ts, api/route.ts, midlleware.ts 
+
+## OAuth 
+### Google
+    
 
 ## nest debera compartir la misma clave secreta con la que se firma en nextjs
 

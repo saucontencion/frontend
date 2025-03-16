@@ -1,18 +1,23 @@
-/* ver que es lo retorna blueweeb de, si es tan grande como lo que yo retorno */
+ ver que es lo retorna blueweeb de, si es tan grande como lo que yo retorno 
 https://www.twitch.tv/videos/2354986346?filter=all&sort=time
 https://www.twitch.tv/videos/2355957785?filter=all&sort=time
 
 ver denuevo los 2 videos de tiwcht?, seguir la documentacion?
 
 ## Auth V5 
+**OAuth** 
 
    - [x] installacion y configuracion npm install next-auth@beta
-     - [x] enviroment variable mandatory AUTH_SECRET
+**Google**
+  - [x] Crear credenciales de acceso a aplicaciones 
+    - [x] Orígenes autorizados de JavaScript http://localhost:3000
+    - [x] URI de redireccionamiento autorizados http://localhost:3000/api/auth/callback/google
+   - [x] enviroment variable mandatory AUTH_SECRET
    - [x] Configure:reate the Auth.js config file and object
-     - [x] auth.ts, api/route.ts, midlleware.ts 
-
-## OAuth 
-### Google
+     - [x] auth.ts, add Oauth provider 
+     - [x] api/route.ts, midlleware.ts 
+  - [x] add a signin button 
+  - [x] actualizacion versin de next-atuh
     
 
 ## nest debera compartir la misma clave secreta con la que se firma en nextjs

@@ -18,11 +18,22 @@ ver denuevo los 2 videos de tiwcht?, seguir la documentacion?
      - [x] api/route.ts, midlleware.ts 
   - [x] add a signin button 
   - [x] actualizacion versin de next-atuh
-    
+**Ruta protegida**
+  - [x] crear carpeta entreparentesis ()
+  - [X] AGREGAR links para comodidad
+  - [x] usar el authmétodo como contenedor  
+  - [x] corregir nombe del archivo middleware
+
+## base de datos 
+
+## . verificacion de email (magic Link)
 
 ## nest debera compartir la misma clave secreta con la que se firma en nextjs
 
 ## crear un api auxiliar para obtener jwt en el cliente
+  - [] un client server o server action u otro 
+      - [] guiarme por probando\helpers\example-next-auth-v5>
+
 
 ## agregar zod
 ## 1. agregar lo de zod y el formulario de sdchn
@@ -34,7 +45,6 @@ ver denuevo los 2 videos de tiwcht?, seguir la documentacion?
 **Commit sugerido:**  
 `chore(auth): agregar zod y form sdchn de bibliotecas`
 
-## . verificacion de email
 
 
 

@@ -25,14 +25,18 @@ ver denuevo los 2 videos de tiwcht?, seguir la documentacion?
   - [x] corregir nombe del archivo middleware
 
 ## base de datos 
-
-## . verificacion de email (magic Link)
-
-## nest debera compartir la misma clave secreta con la que se firma en nextjs
+ en el ejemplo de next aut esta usando jwt , y yo quiero usar db sesion?
 
 ## crear un api auxiliar para obtener jwt en el cliente
   - [] un client server o server action u otro 
       - [] guiarme por probando\helpers\example-next-auth-v5>
+
+## . verificacion de email (magic Link)
+  implementar la logica de envio de correo archivo nexauthconfigResend , en el que se llame a   await sendEmailVerification(user.email, token);
+  y en email.ts usar el api de resend
+
+## nest debera compartir la misma clave secreta con la que se firma en nextjs
+
 
 
 ## agregar zod

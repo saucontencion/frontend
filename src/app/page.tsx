@@ -1,4 +1,5 @@
 import ButtonAuth from "@/componets/ButtonAuth"
+import { SignInResend } from "@/componets/siginresend"
 import SignIn from "@/componets/signin"
 import UserAvatar from "@/componets/UserAvatar"
 import Link from "next/link"
@@ -17,6 +18,9 @@ const Homepage = ()=>{
         <Link href="/chat"> ir al chat</Link>
         <br></br>
         <Link href="/perfil-privado"> ir al perfil-privado</Link>
+      </div>
+      <div>
+        <SignInResend />
       </div>
     </div>
   )

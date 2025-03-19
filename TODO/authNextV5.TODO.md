@@ -26,6 +26,12 @@ ver denuevo los 2 videos de tiwcht?, seguir la documentacion?
 
 ## base de datos 
  en el ejemplo de next aut esta usando jwt , y yo quiero usar db sesion?
+tengo que retornar un user, y podria usar el api de nestjs
+
+- en el login, envio correo y clave, y hay me envian el jwt 
+- para todo lo que es nest podria hacer un api que se valla construyendo un agents
+- usando un palabra secreta para nestjs, la idea, enviar desde next la firma de nestjs y nunca esponerla y en la sesion usa otra
+- podria seguir usando la estrategia de base de datos, y solo usar un api para nestjs, sesion y backend separados, por un agente
 
 ## crear un api auxiliar para obtener jwt en el cliente
   - [] un client server o server action u otro 

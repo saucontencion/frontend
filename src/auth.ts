@@ -4,7 +4,6 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend"
 import { DrizzleAdapter } from "@auth/drizzle-adapter"
 import { db } from "./db/index"
-import authconfigResend from "./authconfigResend";
 import { users } from "./db/schema";
 import { eq } from "drizzle-orm";
 
@@ -31,7 +30,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       authorize: async (credentials) => {
         const user = await getUserByEmail("enoc.alejandro.castrolobo@gmail.com");
         if (user) {
-          console.log('Autenticación de credenciales exitosa, el usuario es:', user);
           return user;
         }
         console.log('Autenticación fallida');
@@ -46,19 +44,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     signIn: "/login",
   },
   callbacks: {
-    async session({ session, token }) {
-      console.log("Callback de sesión ejecutado:", session, token);
-      if (token) {
-        session.user = token.user;
-      }
-      return session;
-    },
     async jwt({ token, user }) {
-      console.log("Callback JWT ejecutado:", token, user);
       if (user) {
+        console.log('TOKEN:',token,'User:', user);
+        
         token.user = user;
       }
       return token;
+    },
+    async session({ session, token }) {
+      if (token) {
+        session.user = token.user as any;
+      }
+      return session;
     },
   },
 });

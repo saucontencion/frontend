@@ -32,6 +32,12 @@ tengo que retornar un user, y podria usar el api de nestjs
 - para todo lo que es nest podria hacer un api que se valla construyendo un agents
 - usando un palabra secreta para nestjs, la idea, enviar desde next la firma de nestjs y nunca esponerla y en la sesion usa otra
 - podria seguir usando la estrategia de base de datos, y solo usar un api para nestjs, sesion y backend separados, por un agente
+**dejar el estrategy kwt, y tener diferentes firmas, con database, no funciona credentiasl**
+- hacer el api al volver
+__Modifica getCats para Obtener los cats desde una API Protegida__
+En lugar de leer el JWT desde session.user.jwt, el cliente debe hacer una solicitud al backend de Next.js (/api/protected) y que ese endpoint consiga los cats, y firme el jwt con la palabra nestjs.
+
+
 
 ## crear un api auxiliar para obtener jwt en el cliente
   - [] un client server o server action u otro 

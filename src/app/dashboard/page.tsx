@@ -1,23 +1,30 @@
 "use client";
 import { useSession } from "next-auth/react";
+import { useState } from "react";
 
 const Dashboard = () => {
   const { data: session, status } = useSession();
-
+  const [datares, setdatares] = useState<{ id: number; name: string }[]>();
   if (status === "loading") {
     return <p>Loading...</p>;
   }
+
   console.log(session);
 
   const getCats = async () => {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/cats`, {
-      method: "GET",
+    const res = await fetch(`api/nestjs/cats`, {
+      method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${session?.user?.token}`,
+        
       },
+      body: JSON.stringify({
+        email: session.user.email,
+        role: 'zoo',
+      }),
     });
     const data = await res.json();
+    setdatares(data)
     console.log('esa es la data');
     console.log(data);
   };
@@ -30,6 +37,9 @@ const Dashboard = () => {
       >
         Get Cats
       </button>
+      <pre>
+        <code>{JSON.stringify(datares, null, 2)}</code>
+      </pre>
       <pre>
         <code>{JSON.stringify(session, null, 2)}</code>
       </pre>

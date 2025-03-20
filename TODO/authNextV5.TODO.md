@@ -36,19 +36,21 @@ tengo que retornar un user, y podria usar el api de nestjs
 - hacer el api al volver
 __Modifica getCats para Obtener los cats desde una API Protegida__
 En lugar de leer el JWT desde session.user.jwt, el cliente debe hacer una solicitud al backend de Next.js (/api/protected) y que ese endpoint consiga los cats, y firme el jwt con la palabra nestjs.
+- [✔] _Verificar si el api sirve para todas las rutas o usar [...slug]_
+- [x] pordria agregar como mi cats api, o hacer que se puedan hacer varios tipos de consuulta con un formulario o select options, de las cosas que se pueden hacer con el api, o solo mi cats
+  -[o] despues hacerlo bien mostrando los gatos bonitos, botones, de traer, y buscar por id  
 
 
-
-## crear un api auxiliar para obtener jwt en el cliente
-  - [] un client server o server action u otro 
+## crear un api auxiliar para obtener jwt en el cliente <!-- se esta firmando y creando el jwt -->
+  - [✔] un client server o server action u otro 
       - [] guiarme por probando\helpers\example-next-auth-v5>
 
 ## . verificacion de email (magic Link)
-  implementar la logica de envio de correo archivo nexauthconfigResend , en el que se llame a   await sendEmailVerification(user.email, token);
+ [✔] implementar la logica de envio de correo archivo nexauthconfigResend , en el que se llame a   await sendEmailVerification(user.email, token);
   y en email.ts usar el api de resend
 
 ## nest debera compartir la misma clave secreta con la que se firma en nextjs
-
+[✔]
 
 
 ## agregar zod
@@ -56,7 +58,7 @@ En lugar de leer el JWT desde session.user.jwt, el cliente debe hacer una solici
 **Estimado:** 10-15 minutos  
 **Tareas:**
 - [✔] Instalar e integrar una librería para validar DTO schema en frontend (por ejemplo, zod).
-- [✔] Modificar el proceso de registro para validar de forma segura utilizando.
+- [] Modificar el proceso de registro para validar de forma segura utilizando.
 
 **Commit sugerido:**  
 `chore(auth): agregar zod y form sdchn de bibliotecas`

@@ -1,11 +1,13 @@
 import { sign } from "jsonwebtoken";
 
 export async function POST(req: Request, {params}) {
-  const {slug} = await params
+  const {slugArr}:{slugArr:Array<string>} = await params
+  const slug:string = slugArr.join("/")
+  console.log(slug);
+  
   // Obtenemos los datos del cliente, por ejemplo, del cuerpo de la solicitud
   const body = await req.json();
   const {email, role} = body
-  console.log(email);
   
   // Verificamos si los datos esenciales fueron enviados
   if (!email || !role) {

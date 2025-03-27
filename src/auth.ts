@@ -1,11 +1,16 @@
-import NextAuth from "next-auth"
-import Google from "next-auth/providers/google"
+import NextAuth from "next-auth";
+import Google from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
-import Resend from "next-auth/providers/resend"
-import { DrizzleAdapter } from "@auth/drizzle-adapter"
-import { db } from "./db/index"
+import Resend from "next-auth/providers/resend";
+import { encode as defaultEncode } from "next-auth/jwt";
+import { DrizzleAdapter } from "@auth/drizzle-adapter";
+import { db } from "./db/index";
 import { users } from "./db/schema";
 import { eq } from "drizzle-orm";
+import { uuid } from "drizzle-orm/gel-core";
+
+// Adaptador Drizzle
+const adapter = DrizzleAdapter(db);
 
 async function getUserByEmail(email: string) {
   const result = await db
@@ -37,26 +42,39 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
-  session: {
-    strategy: "jwt", // Cambiado a 'jwt'
-  },
   pages: {
     signIn: "/login",
   },
   callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        console.log('TOKEN:',token,'User:', user);
-        
-        token.user = user;
+    async jwt({ token, user, account }) {
+      if (account?.provider === "credentials") {
+        token.credentials = true;
       }
       return token;
     },
-    async session({ session, token }) {
-      if (token) {
-        session.user = token.user as any;
+  },
+  jwt: {
+    encode: async function (params) {
+      if (params.token?.credentials) {
+        const sessionToken = `${uuid()}`;
+
+        if (!params.token.sub) {
+          throw new Error("No user ID found in token");
+        }
+
+        const createdSession = await adapter?.createSession?.({
+          sessionToken: sessionToken,
+          userId: params.token.sub,
+          expires: new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 día
+        });
+
+        if (!createdSession) {
+          throw new Error("Failed to create session");
+        }
+
+        return sessionToken;
       }
-      return session;
+      return defaultEncode(params);
     },
   },
 });

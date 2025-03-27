@@ -10,7 +10,9 @@ const Dashboard = () => {
   }
 
   console.log(session);
-
+  if (!session){
+    return JSON.stringify({msg:"no hay session bro en el dashboard"})
+  }
   const getCats = async () => {
     const res = await fetch(`api/nestjs/cats`, {
       method: "POST",

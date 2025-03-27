@@ -11,6 +11,8 @@ export default auth((req) => {
 export const config = {
   // Aplica el middleware a la ruta "/chat"
   matcher: ["/chat/:path*",
-    "/perfil-privado/:path*"
+    "/perfil-privado/:path*",
+    "/api/nestjs/:path*",
+    "/dashboard",
   ],
 };

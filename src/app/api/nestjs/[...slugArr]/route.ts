@@ -1,13 +1,14 @@
 import { sign } from "jsonwebtoken";
 
-export async function POST(req: Request, {params}) {
-  const {slugArr}:{slugArr:Array<string>} = await params
+export async function POST(req: Request, {params}:{params:Promise<{slugArr:Array<string>}>}) {
+  const {slugArr} = await params
   const slug:string = slugArr.join("/")
   console.log(slug);
   
   // Obtenemos los datos del cliente, por ejemplo, del cuerpo de la solicitud
-  const body = await req.json();
-  const {email, role} = body
+  const {email, role} = await req.json();
+
+
   
   // Verificamos si los datos esenciales fueron enviados
   if (!email || !role) {
@@ -28,14 +29,19 @@ export async function POST(req: Request, {params}) {
       status: 401,
     });
   }
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/${slug}`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  const data = await res.json();
-  return new Response(JSON.stringify(data), { status: 200 });
+ 
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/${slug}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const data = await res.json();
+    return new Response(JSON.stringify(data), { status: 200 });
+  
+  } catch (error) {
+     return new Response(' el servidor backend no esta levando brooo', {status:503})
+  }
 }

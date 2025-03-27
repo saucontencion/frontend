@@ -1,3 +1,8 @@
+# **I fixed Next Auth!!! Credentials Login with Database Strategy - Next Auth - Auth Js - Next Js** 
+https://www.youtube.com/watch?v=rZ-WNsxu17s
+
+[o] cambiar el credentials a true
+
  ver que es lo retorna blueweeb de, si es tan grande como lo que yo retorno 
 https://www.twitch.tv/videos/2354986346?filter=all&sort=time
 https://www.twitch.tv/videos/2355957785?filter=all&sort=time
@@ -36,9 +41,12 @@ tengo que retornar un user, y podria usar el api de nestjs
 - hacer el api al volver
 __Modifica getCats para Obtener los cats desde una API Protegida__
 En lugar de leer el JWT desde session.user.jwt, el cliente debe hacer una solicitud al backend de Next.js (/api/protected) y que ese endpoint consiga los cats, y firme el jwt con la palabra nestjs.
+    - [✔] instalar las dependencias de jsonwebtoken
 - [✔] _Verificar si el api sirve para todas las rutas o usar [...slug]_
 - [x] pordria agregar como mi cats api, o hacer que se puedan hacer varios tipos de consuulta con un formulario o select options, de las cosas que se pueden hacer con el api, o solo mi cats
   -[o] despues hacerlo bien mostrando los gatos bonitos, botones, de traer, y buscar por id  
+
+-[] la verificacion de token del enviar email, ya no deberia funcionar,ya que estoy usando jwt strategy
 
 
 ## crear un api auxiliar para obtener jwt en el cliente <!-- se esta firmando y creando el jwt -->
@@ -63,7 +71,10 @@ En lugar de leer el JWT desde session.user.jwt, el cliente debe hacer una solici
 **Commit sugerido:**  
 `chore(auth): agregar zod y form sdchn de bibliotecas`
 
+# MANEJO DE SESION CON DATABASE
+ tenia probablemente que traer la session desde neon la tabla session y pasarla a asyn session para y paraque me aparesca en el frontend , quizas
 
+ https://console.neon.tech/app/projects/frosty-bonus-66872651/branches/br-aged-field-a5qq66pt/tables?database=nextjs_neon
 
 
 

@@ -8,6 +8,7 @@ import { db } from "./db/index";
 import { users } from "./db/schema";
 import { eq } from "drizzle-orm";
 import { uuid } from "drizzle-orm/gel-core";
+import { AdapterUser } from "next-auth/adapters";
 
 // Adaptador Drizzle
 const adapter = DrizzleAdapter(db);
@@ -33,12 +34,26 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       authorize: async (credentials) => {
-        const user = await getUserByEmail("enoc.alejandro.castrolobo@gmail.com");
+        console.log(credentials);
+        
+        /* agregar el uso de credentials. email, un console.log(ver quue trae credentials), asignarlo a get userbyemail o usar la sesion de crear el usuario createUser de db*/
+        let user = await getUserByEmail(`${credentials.email}`);
         if (user) {
           return user;
         }
         console.log('Autenticación fallida');
-        return null;
+        if (adapter && adapter.createUser) {
+          const createUser = await adapter.createUser({
+              email: credentials.email as string,
+              id: credentials.email as string,
+          } as AdapterUser);
+        } else {
+            // Maneja el caso en que adapter o adapter.createUser no están definidos
+            console.error('El adapter o createUser no está definido');
+        }
+        user = await getUserByEmail(`${credentials.email}`);
+
+        return user
       },
     }),
   ],

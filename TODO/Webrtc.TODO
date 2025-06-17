@@ -13,3 +13,5 @@ lo mejor para mi, y mi crecimiento, santiago, solo debo saber manejar mi estres
 1-. tendria que mantener la logica del room y el handleSendMessage en el chat y cambiar la instancia de socket de lib/socketClient a {socket} = useContexHook() 
 
 
+[] hacer la auditoria, para ver que cual es el reporte critico
+[] arreglar visualmente la pagina

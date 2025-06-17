@@ -24,7 +24,7 @@ const ChatMessage = ({ sender, message, isOwnMessage }: ChatMessageProps) => {
             ? "bg-gray-800 text-white text-center text-xs"
             : isOwnMessage
             ? "bg-blue-500 text-white"
-            : "bg-white text-black"
+            : "bg-white text-gray-200"
         }`}
       >
         {!isSystemMessage && <p className="text-sm font-bold">{sender}</p>}

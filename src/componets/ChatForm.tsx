@@ -25,7 +25,7 @@ const ChatForm = ({
       />
       <button
         type="submit"
-        className="px-4 py-2 text-white rounded-lg bg-blue-500"
+        className="px-4 py-2 text-gray rounded-lg bg-blue-300"
       >
         Send
       </button>

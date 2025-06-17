@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "bootstrap/dist/css/bootstrap.min.css";
-import SessionAuthProvider from "@/context/SessionAuthProvider";
+import SessionAuthProvider from "@/providers/SessionAuthProvider";
 import Navbar from "@/componets/NavBar";
 
 

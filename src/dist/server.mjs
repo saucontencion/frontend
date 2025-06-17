@@ -1,3 +1,4 @@
+//nose se esta usando no me acuerdo pero es el mismo pero js
 "use strict";
 import { createServer } from "node:http";
 import next from "next";

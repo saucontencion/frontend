@@ -1,0 +1,15 @@
+[] agregar lo del chat y conexion peer to peer automatica con simple-peer y el envio de los sdp
+
+## abordando el desafio
+  1. donde se define el lib socket-client simplemente agregar el resto
+    - a la pagina agregarle el resto de eventos, y solo al colocarle Peer-context
+    - [] lo importante es que no se generen 2 socket. podria intentar el peer, y si falla seguir con el socket no mas
+
+la tania me hace bien, voy a aprender cosas utilez alla, a largo plazo ver, disocio con putas, caminadora para pc, 
+pega, cigarro= vicio, flojera, imagen exterior, escritorio para estar de pie.
+lo mejor para mi, y mi crecimiento, santiago, solo debo saber manejar mi estres
+
+
+1-. tendria que mantener la logica del room y el handleSendMessage en el chat y cambiar la instancia de socket de lib/socketClient a {socket} = useContexHook() 
+
+

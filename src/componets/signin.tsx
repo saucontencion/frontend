@@ -1,7 +1,8 @@
+import { signIn,auth } from "@/auth"
 
-import { signIn } from "@/auth"
- 
-export default function SignIn() {
+export default async function SignIn() {
+    const session =  await auth();
+  if (!session||session==undefined) {
   return (
     <form
       action={async () => {
@@ -11,5 +12,8 @@ export default function SignIn() {
     >
       <button type="submit">Signin with Google</button>
     </form>
-  )
+  )}
+      if (session) {
+    return ;
+  }
 } 

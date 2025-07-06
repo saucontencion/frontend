@@ -1,0 +1,53 @@
+.wrapper{
+     padding: '2rem';
+     margin: '1rem';
+     background-color: red;
+     color: blue;
+}
+.card {
+  background-color: white;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* .header{
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid #e5e7eb; 
+} 
+viendo si toma header desde global
+*/ /* gray-200 */
+.message {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.actions{
+  display: flex;
+  justify-content: flex-end;
+}
+
+.acceptButton {
+  background-color: #22c55e; /* green-500 */
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  margin-right: 0.5rem;
+}
+
+.acceptButton:hover {
+  background-color: #16a34a; /* green-600 */
+}
+
+.declineButton {
+  background-color: #ef4444; /* red-500 */
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+}
+
+.declineButton:hover {
+  background-color: #dc2626; /* red-600 */
+}

@@ -1,0 +1,212 @@
+
+/* globals.css */
+
+:root {
+  --bg-color: #ffffff;
+  --text-color: #000000;
+  --navbar-bg: #343a40;
+  --navbar-text: #ffffff;
+  --primary-color: #007bff;
+  --primary-hover: #0056b3;
+  --danger-color: #dc3545;
+  --danger-hover: #c82333;
+  --link-color: #007bff;
+  --link-hover: #0056b3;
+  --card-bg: #ffffff;
+  --border-color: #dee2e6;
+}
+
+.dark-mode {
+  --bg-color: #1a1a1a;
+  --text-color: #f0f0f0;
+  --navbar-bg: #2d3748;
+  --navbar-text: #f0f0f0;
+  --primary-color: #4299e1;
+  --primary-hover: #3182ce;
+  --danger-color: #f56565;
+  --danger-hover: #e53e3e;
+  --link-color: #4299e1;
+  --link-hover: #3182ce;
+  --card-bg: #2d3748;
+  --border-color: #4a5568;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+.header{
+  display: flex;
+  align-items: center !important;
+  justify-content: center; /* Centra horizontalmente */
+  gap: 1rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid #e5e7eb; /* gray-200 */
+  justify-content: center; /* Centra horizontalmente */
+} 
+
+.user-info{
+  display: flex;
+  gap: 1rem;       /* gap-4 equivale a 1rem */
+  margin-bottom: 1rem; /* mb-4 equivale a 1rem */
+}
+
+.custom-box {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 9999px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+              0 4px 6px -4px rgba(0, 0, 0, 0.1); /* sombra similar a shadow-lg de Tailwind */
+}
+.user-name {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  box-sizing: border-box;
+  width: 181.588px;
+  height: 63.9957px;
+
+  color: rgb(255, 255, 255);
+  font-family: "Onest Variable", system-ui, sans-serif;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  line-height: 24px;
+  text-decoration: none;
+  text-decoration-color: rgb(255, 255, 255);
+  text-decoration-style: solid;
+  text-decoration-thickness: auto;
+  text-size-adjust: 100%;
+  tab-size: 4;
+
+  color-scheme: light dark;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+
+  border: solid 0px rgb(229, 231, 235);
+
+  transition-property: color, background-color, border-color, text-decoration-color,
+                       fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-backdrop-filter;
+  transition-duration: 0.15s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Sobrescribir Bootstrap para NavBar */
+.navbar {
+  background-color: var(--navbar-bg) !important;
+  color: var(--navbar-text) !important;
+}
+
+.navbar-dark {
+  background-color: var(--navbar-bg) !important;
+}
+
+.navbar-dark .navbar-brand,
+.navbar-dark .navbar-nav .nav-link {
+  color: var(--navbar-text) !important;
+}
+
+/* Sobrescribir botones de Bootstrap */
+.btn-primary {
+  background-color: var(--primary-color) !important;
+  border-color: var(--primary-color) !important;
+  color: white !important;
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover) !important;
+  border-color: var(--primary-hover) !important;
+}
+
+.btn-danger {
+  background-color: var(--danger-color) !important;
+  border-color: var(--danger-color) !important;
+  color: white !important;
+}
+
+.btn-danger:hover {
+  background-color: var(--danger-hover) !important;
+  border-color: var(--danger-hover) !important;
+}
+
+/* Sobrescribir texto de Bootstrap */
+.text-primary {
+  color: var(--primary-color) !important;
+}
+
+/* Enlaces */
+a {
+  color: var(--link-color);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--link-hover);
+}
+
+/* Contenedores y cards */
+.container {
+  color: var(--text-color);
+}
+
+.card {
+  background-color: var(--card-bg) !important;
+  color: var(--text-color) !important;
+  border-color: var(--border-color) !important;
+}
+
+/* Botón de toggle */
+.toggle-button {
+  position: fixed;
+  top: 3rem;
+  right: 1rem;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  z-index: 1000;
+  transition: background-color 0.3s ease;
+}
+
+.toggle-light {
+  background-color: #f0f0f0;
+  color: #1a1a1a;
+}
+
+.toggle-dark {
+  background-color: #1a1a1a;
+  color: #f0f0f0;
+}
+
+/* Inputs y formularios */
+.form-control {
+  background-color: var(--card-bg) !important;
+  color: var(--text-color) !important;
+  border-color: var(--border-color) !important;
+}
+
+.form-control:focus {
+  background-color: var(--card-bg) !important;
+  color: var(--text-color) !important;
+  border-color: var(--primary-color) !important;
+  box-shadow: 0 0 0 0.2rem rgba(66, 153, 225, 0.25) !important;
+}
+
+/* Dark mode específico para elementos que no responden */
+.dark-mode h1,
+.dark-mode h2,
+.dark-mode h3,
+.dark-mode h4,
+.dark-mode h5,
+.dark-mode h6,
+.dark-mode p,
+.dark-mode div,
+.dark-mode span {
+  color: var(--text-color);
+}
+
+.dark-mode .bg-light {
+  background-color: var(--card-bg) !important;
+}
+
+.dark-mode .text-dark {
+  color: var(--text-color) !important;
+}

@@ -12,18 +12,21 @@ export default function ButtonAuth() {
   if (session) {
     return (
       <>
+      <div className="d-flex align-items-center">
         Signed in as {session.user?.email} <br />
         <button
           onClick={() => signOut()}
-          className="btn btn-danger"
+          className="btn btn-danger col-2 mx-5"
         >
           Sign out
         </button>
+      </div>
       </>
     );
   }
   return (
     <>
+    <div className="d-flex align-items-center">
       Not signed in <br />
       <button
         onClick={() => signIn()}
@@ -31,6 +34,7 @@ export default function ButtonAuth() {
       >
         Sign in
       </button>
+    </div>
     </>
   );
 }

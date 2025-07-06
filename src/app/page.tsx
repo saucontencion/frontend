@@ -3,15 +3,15 @@ import { SignInResend } from "@/componets/siginresend"
 import SignIn from "@/componets/signin"
 import UserAvatar from "@/componets/UserAvatar"
 import Link from "next/link"
+import style from "./page.module.css"
 
 const Homepage = ()=>{
   return (
-    <div>
-      <h1 className="text-primary">Home Page</h1>
+    <div className={style.main} >
+      <h1 className="text-primary header">Home Page</h1>
       <ButtonAuth />
       <SignIn />
-      <div>
-        <h1> el avatar por aca</h1>
+      <div className={`${style.ctas}`} >
         < UserAvatar />
       </div>
       <div>

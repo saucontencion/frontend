@@ -1,12 +1,13 @@
 "use client";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
+import style from "./NavBar.module.css"
 
 const Navbar = () => {
   const { data: session } = useSession();
   return (
-    <nav className="navbar navbar-expand-lg">
-      <div className="container">
+    <nav className= {` navbar-expand-lg mt-2 ${style.NavHeader} `}>
+      <div className={`container ${style.NavContainer} `} >
         <Link
           href="/"
           className="btn btn-primary btn-sm me-2"

@@ -90,12 +90,12 @@ body {
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 /* Sobrescribir Bootstrap para NavBar */
-.navbar {
+.NavContainer {
   background-color: var(--navbar-bg) !important;
   color: var(--navbar-text) !important;
 }
 
-.navbar-dark {
+.NavContainer-dark {
   background-color: var(--navbar-bg) !important;
 }
 
@@ -155,8 +155,8 @@ a:hover {
 
 /* Botón de toggle */
 .toggle-button {
-  position: fixed;
-  top: 3rem;
+  position: absolute;
+  top: 1rem;
   right: 1rem;
   padding: 0.5rem 1rem;
   border: none;

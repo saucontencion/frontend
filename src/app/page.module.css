@@ -4,6 +4,7 @@
   flex-direction: column;
   gap: 12px;
   grid-row-start: 3s;
+  padding-top: 54px; 
 }
 
 .main ol {

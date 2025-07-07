@@ -23,8 +23,8 @@ export default function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <SessionAuthProvider>
           <ThemeMProvider>
-            <Navbar />
             <ThemeToggleButton/>
+            <Navbar />
             {children}
           </ThemeMProvider>
         </SessionAuthProvider>

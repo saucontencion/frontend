@@ -7,6 +7,8 @@
     "dev:socket": "node --loader ts-node/esm server/server.mts",
     "build": "next build",
     "start": "next start",
+    "build:socket": "tsc server/server.mts --outDir dist",
+
     "lint": "next lint"
   },
   "dependencies": {

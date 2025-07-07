@@ -4,3 +4,5 @@ imitar el portafolio web de midudev https://porfolio.dev/
 # portafolio
 
 [O] crear la ruta portafolio
+
+- [] ver si tengo que poner otra ruta al publicar el backend en otra plataforma

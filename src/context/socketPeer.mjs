@@ -69,6 +69,10 @@ export const ContextProvider = (props) => {
 
     //emit p.data
     const emitPData =useCallback((mensaje)=>{
+      if (!peerRef.current) {
+        console.log('no hay peer activo, inicia una llamada primero');
+        return;
+      }
       peerRef.current.send(mensaje);
       setPeerOnData(prev => [...prev, { sender: 'yo', text: mensaje }]);
     },[])
@@ -93,6 +97,12 @@ export const ContextProvider = (props) => {
       isCallerRef.current=true
       setongoingCallRef.current= {...ongoingCall,isCaller:isCallerRef}
       emitSignal(true)
+    },[])
+
+    const handleHungup = useCallback(()=>{
+      setongoingCall(null)
+      setongoingCallRef.current = null
+      isCallerRef.current = false
     },[])
 
     // initialize socket
@@ -239,6 +249,7 @@ export const ContextProvider = (props) => {
             emitPData,
             handleCall,
             handleJoinCall,
+            handleHungup,
         }}
         {...props}
     />

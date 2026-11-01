@@ -2,7 +2,10 @@
 import { useTheme } from "./../context/ThemeProvider.mjs";
 
 const ThemeToggleButton = () => {
-  const { darkMode, toggleDarkMode } = useTheme();
+  const { darkMode, toggleDarkMode } = useTheme() as unknown as {
+    darkMode: boolean;
+    toggleDarkMode: () => void;
+  };
 
   return (
     <button

@@ -9,21 +9,19 @@ export default {
   providers: [
     Credentials({
       authorize: async (credentials) => {
-        const {email} = credentials;
-        const user = email
+        const email = credentials.email;
+
+        if (typeof email !== "string" || !email) {
+          return null;
+        }
 
         // verificación de email
-     
-         
-          // si existe un token, lo eliminamos
-          const token = nanoid();
+        const token = nanoid();
 
-          // enviar email de verificación
-          await sendEmailVerification(user, token);
+        // enviar email de verificación
+        await sendEmailVerification(email, token);
 
-         
-
-        return user;
+        return { id: email, email };
       },
     }),
   ],

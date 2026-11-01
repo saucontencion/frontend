@@ -1,12 +1,10 @@
 import "next-auth";
+import type { DefaultSession } from "next-auth";
 
 declare module "next-auth" {
   interface Session {
-    user: {
-      user?: string | unknown;
-      email: string;
-      token: string;
-      image: string;
+    user: DefaultSession["user"] & {
+      token?: string;
     };
   }
 }

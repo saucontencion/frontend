@@ -8,7 +8,7 @@ export default async function UserAvatar() {
   if (!session?.user) return null
   return (
     <div className="user-info">
-      <img src={session.user.image} className="custom-box" alt="User Avatar" />
+      <img src={session.user.image ?? undefined} className="custom-box" alt="User Avatar" />
       <p className="user-name">{session.user.name} </p>
     </div>
   )

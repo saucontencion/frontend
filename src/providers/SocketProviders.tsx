@@ -1,6 +1,6 @@
 "use client";
-
-import { ContextProvider } from "./../context/socketPeer.mjs";
+import React from "react";
+import { ContextProvider } from "../context/socketPeer";
 
 interface CartProviderProps {
     children: React.ReactNode;

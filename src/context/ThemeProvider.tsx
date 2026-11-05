@@ -1,9 +1,15 @@
+"use client";
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
-export const ThemeContext = createContext(null);
+type ThemeContextType = {
+  darkMode: boolean;
+  setDarkMode: (v: boolean) => void;
+  toggleDarkMode: () => void;
+};
 
-export const ThemeProvider = (props)=>{
+export const ThemeContext = createContext<ThemeContextType | null>(null);
 
+export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [darkMode, setDarkMode] = useState(false);
   const [isClient, setIsClient] = useState(false);
 
@@ -40,22 +46,23 @@ export const ThemeProvider = (props)=>{
     setDarkMode(!darkMode);
   };
 
-
-    return (
-        <ThemeContext.Provider 
-          value={{
-            darkMode,
-            setDarkMode,
-            toggleDarkMode
-          }} {...props}
-        />
-    )
+  return (
+    <ThemeContext.Provider 
+      value={{
+        darkMode,
+        setDarkMode,
+        toggleDarkMode
+      }}
+    >
+      {children}
+    </ThemeContext.Provider>
+  )
 }
 
 // Hook personalizado para usar el contexto
 export const useTheme = () => {
   const context = useContext(ThemeContext);
-  if (context === undefined) {
+  if (context === null) {
     throw new Error('useTheme debe ser usado dentro de un ThemeProvider');
   }
   return context;

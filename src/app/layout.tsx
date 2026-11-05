@@ -5,27 +5,27 @@ import "./globals.css";
 import SessionAuthProvider from "@/providers/SessionAuthProvider";
 import ThemeMProvider from "./../providers/theme-mode";
 import Navbar from "@/componets/NavBar";
-import ThemeToggleButton from "../componets/ButtonTheme";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Mi App",
-  description: "Descripción de mi app",
+  title: "Mi App Fullstack - Chat & Auth",
+  description: "Aplicación moderna con WebRTC, WebSockets, NextAuth y NestJS",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="es">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <SessionAuthProvider>
           <ThemeMProvider>
-            <ThemeToggleButton/>
             <Navbar />
-            {children}
+            <main style={{ paddingTop: "90px", minHeight: "100vh", paddingBottom: "4rem" }}>
+              {children}
+            </main>
           </ThemeMProvider>
         </SessionAuthProvider>
       </body>

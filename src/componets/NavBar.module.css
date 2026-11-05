@@ -1,23 +1,69 @@
-.NavHeader{
+.NavHeader {
   position: fixed;
-  top: 0;
-  z-index: 10;
+  top: 1rem;
+  left: 0;
+  right: 0;
+  z-index: 100;
   display: flex;
-  align-items: center;
   justify-content: center;
+  align-items: center;
   width: 100%;
-  margin: 0 auto;
-  margin-top: 0.5rem; /* 0.5rem = mt-2 en Tailwind (8px por defecto) */
+  padding: 0 1rem;
+  pointer-events: none;
 }
 
-.NavContainer{
+.NavContainer {
+  pointer-events: auto;
   display: flex;
-  padding-left: 0.75rem;  /* px-3 = 12px (rem = 0.75) */
-  padding-right: 0.75rem;
-  font-size: 0.875rem;     /* text-sm = 14px */
-  font-weight: 500;        /* font-medium */
-  border-radius: 9999px;   /* rounded-full = pill shape */
-  color: #4B5563;          /* text-gray-600 */
-  justify-content: center;
   align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 900px;
+  background: var(--navbar-bg) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--navbar-border);
+  padding: 0.6rem 1.25rem;
+  font-size: 0.925rem;
+  font-weight: 500;
+  border-radius: 9999px;
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+  transition: all 0.3s ease;
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.brandDot {
+  width: 8px;
+  height: 8px;
+  background: var(--primary);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--primary);
+}
+
+.navLinks {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.navItem {
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 0.4rem 0.85rem;
+  border-radius: 9999px;
+  transition: all 0.2s ease;
+  font-weight: 500;
+}
+
+.navItem:hover, .navItemActive {
+  color: var(--text-main);
+  background: var(--primary-light);
 }

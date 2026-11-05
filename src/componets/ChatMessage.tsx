@@ -8,27 +8,36 @@ interface ChatMessageProps {
 
 const ChatMessage = ({ sender, message, isOwnMessage }: ChatMessageProps) => {
   const isSystemMessage = sender === "system";
+  const senderInitial = sender === "yo" ? "Yo" : sender;
+
   return (
     <div
-      className={`flex ${
+      className={`flex mb-3 ${
         isSystemMessage
           ? "justify-center"
           : isOwnMessage
           ? "justify-end"
           : "justify-start"
-      } mb-3`}
+      }`}
     >
       <div
-        className={`max-w-xs px-4 py-2 rounded-lg ${
+        className={`max-w-[75%] px-3 py-2 rounded-2xl shadow-sm ${
           isSystemMessage
-            ? "bg-gray-800 text-white text-center text-xs"
+            ? "bg-transparent text-center text-xs"
             : isOwnMessage
-            ? "bg-blue-500 text-white"
-            : "bg-white text-gray-200"
+            ? "bg-gradient-to-br from-blue-500 to-indigo-600 text-white rounded-br-md"
+            : "glass-card text-gray-800 dark:text-gray-100 rounded-bl-md"
         }`}
       >
-        {!isSystemMessage && <p className="text-sm font-bold">{sender}</p>}
-        <p>{message}</p>
+        {!isSystemMessage && !isOwnMessage && (
+          <p className="text-xs font-bold mb-1 text-indigo-600 dark:text-indigo-400">
+            {senderInitial}
+          </p>
+        )}
+        <p className="text-[15px] leading-relaxed break-words" style={{wordBreak: "break-word", whiteSpace: "pre-wrap"}}>{message}</p>
+        <span className="text-[10px] opacity-60 float-right ml-2 mt-1">
+          {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+        </span>
       </div>
     </div>
   );

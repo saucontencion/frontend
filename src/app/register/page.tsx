@@ -3,17 +3,20 @@
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import Link from "next/link";
 
 const RegisterPage = () => {
   const [errors, setErrors] = useState<string[]>([]);
-  const [name, setName] = useState<string>("test");
-  const [email, setEmail] = useState<string>("test@test.com");
-  const [password, setPassword] = useState<string>("123123");
+  const [name, setName] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrors([]);
+    setLoading(true);
 
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/register`,
@@ -34,6 +37,7 @@ const RegisterPage = () => {
 
     if (!res.ok) {
       setErrors(responseAPI.message);
+      setLoading(false);
       return;
     }
 
@@ -45,6 +49,7 @@ const RegisterPage = () => {
 
     if (responseNextAuth?.error) {
       setErrors(responseNextAuth.error.split(","));
+      setLoading(false);
       return;
     }
 
@@ -52,51 +57,89 @@ const RegisterPage = () => {
   };
 
   return (
-    <div>
-      <h1>Register</h1>
-      <form onSubmit={handleSubmit}>
-        <input
-          type="text"
-          placeholder="test"
-          name="name"
-          className="form-control mb-2"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <input
-          type="email"
-          placeholder="test@test.com"
-          name="email"
-          className="form-control mb-2"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <input
-          type="password"
-          placeholder="123123"
-          name="password"
-          className="form-control mb-2"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <button
-          type="submit"
-          className="btn btn-primary"
-        >
-          Register
-        </button>
-      </form>
-      {errors.length > 0 && (
-        
-        <div className="alert alert-danger mt-2">
-          <ul className="mb-0">
-            {errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
+    <div className="container py-5">
+      <div className="row justify-content-center">
+        <div className="col-md-6 col-lg-5">
+          <div className="glass-card p-5 animate-fade-in">
+            <div className="text-center mb-4">
+              <span className="badge-pill mb-2">📝 Registro</span>
+              <h2 className="fw-bold">Crea tu cuenta</h2>
+              <p className="small" style={{ color: "var(--text-muted)" }}>
+                Comienza a experimentar la comunicación P2P.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="d-flex flex-column gap-3">
+              <div>
+                <label className="form-label fw-medium small">Nombre</label>
+                <input
+                  type="text"
+                  placeholder="Tu nombre"
+                  name="name"
+                  className="form-control"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="form-label fw-medium small">Correo Electrónico</label>
+                <input
+                  type="email"
+                  placeholder="tu@ejemplo.com"
+                  name="email"
+                  className="form-control"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="form-label fw-medium small">Contraseña</label>
+                <input
+                  type="password"
+                  placeholder="••••••••"
+                  name="password"
+                  className="form-control"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                  minLength={6}
+                />
+              </div>
+
+              {errors.length > 0 && (
+                <div className="alert alert-danger mb-0 py-2 rounded-3">
+                  <ul className="mb-0 small">
+                    {errors.map((error) => (
+                      <li key={error}>{error}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="btn-custom-primary w-100"
+                disabled={loading}
+              >
+                {loading ? "Registrando..." : "Registrarme"}
+              </button>
+            </form>
+
+            <div className="text-center mt-4 small">
+              ¿Ya tienes cuenta?{" "}
+              <Link href="/login" style={{ color: "var(--primary)", fontWeight: 600 }}>
+                Inicia sesión aquí
+              </Link>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };
+
 export default RegisterPage;

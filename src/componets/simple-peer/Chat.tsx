@@ -2,7 +2,7 @@
 
 import ChatForm from "@/componets/ChatForm";
 import ChatMessage from "@/componets/ChatMessage";
-import { useContextHook } from "@/context/socketPeer.mjs";
+import { useContextHook } from "@/context/socketPeer";
 
 type PeerMessage = {
   sender: string;
@@ -15,19 +15,47 @@ export default function Chat() {
   const messages = (peerOnData ?? []) as PeerMessage[];
 
   return (
-    <section className="mx-auto mt-6 w-full max-w-3xl px-4">
-      <h2 className="mb-2 text-xl font-bold">Chat P2P</h2>
+    <div className="glass-card p-4 animate-fade-in">
+      <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <div>
+          <h3 className="h5 fw-bold mb-0">Chat P2P</h3>
+          <small style={{ color: "var(--text-muted)" }}>
+            {ongoingCall ? "📞 En llamada" : "Sin llamada activa"}
+          </small>
+        </div>
+        <span className="badge-pill">
+          {messages.length} msgs
+        </span>
+      </div>
 
       {!ongoingCall && (
-        <p className="mb-2 text-sm text-gray-500">
-          Selecciona un usuario en línea para iniciar una llamada y habilitar el
-          chat.
-        </p>
+        <div 
+          className="p-3 rounded-3 mb-3 small"
+          style={{ 
+            background: "rgba(239, 68, 68, 0.08)", 
+            border: "1px solid rgba(239, 68, 68, 0.2)",
+            color: "var(--text-muted)"
+          }}
+        >
+          ⚠️ Selecciona un usuario en línea para iniciar una llamada y habilitar el chat.
+        </div>
       )}
 
-      <div className="h-[400px] overflow-y-auto rounded-lg border-2 border-gray-300 bg-gray-100 p-4">
+      <div 
+        className="overflow-y-auto rounded-3 p-3 mb-3"
+        style={{ 
+          height: "420px", 
+          background: "var(--input-bg)",
+          border: "1px solid var(--surface-border)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.5rem"
+        }}
+      >
         {messages.length === 0 ? (
-          <p className="text-sm text-gray-500">Aún no hay mensajes.</p>
+          <div className="d-flex align-items-center justify-content-center h-100" style={{color: "var(--text-light)" }}>
+            <p className="mb-0 small">Aún no hay mensajes. ¡Escribe algo abajo!</p>
+          </div>
         ) : (
           messages.map((msg, index) => (
             <ChatMessage
@@ -41,6 +69,6 @@ export default function Chat() {
       </div>
 
       <ChatForm onSendMessage={emitPData} />
-    </section>
+    </div>
   );
 }

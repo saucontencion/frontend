@@ -1,6 +1,6 @@
 "use client";
-
-import { ThemeProvider } from "./../context/ThemeProvider.mjs";
+import React from "react";
+import { ThemeProvider } from "../context/ThemeProvider";
 
 interface CartProviderProps {
     children: React.ReactNode;

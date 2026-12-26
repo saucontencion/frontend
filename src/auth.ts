@@ -7,10 +7,16 @@ import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { db } from "./db/index";
 import { users } from "./db/schema";
 import { eq } from "drizzle-orm";
-import { AdapterUser } from "next-auth/adapters";
 
 // Adaptador Drizzle
 const adapter = DrizzleAdapter(db);
+
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
+const INTERNAL_SYNC_SECRET = process.env.INTERNAL_SYNC_SECRET;
+
+function normalizeEmail(email: string) {
+  return email.trim().toLowerCase();
+}
 
 async function getUserByEmail(email: string) {
   const result = await db
@@ -18,14 +24,37 @@ async function getUserByEmail(email: string) {
     .from(users)
     .where(eq(users.email, email));
 
-  return result[0] || null;  // Retorna el usuario o null si no lo encuentra
+  return result[0] || null;
+}
+
+async function syncUserWithBackend(email: string, name?: string | null) {
+  if (!BACKEND_URL || !INTERNAL_SYNC_SECRET) {
+    return false;
+  }
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/auth/sync`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-internal-secret": INTERNAL_SYNC_SECRET,
+      },
+      body: JSON.stringify({ email, name: name ?? undefined }),
+      cache: "no-store",
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: DrizzleAdapter(db),
   providers: [
     Resend({ from: "Acme <onboarding@resend.dev>" }),
-    Google,
+    Google({
+      allowDangerousEmailAccountLinking: true,
+    }),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
@@ -33,26 +62,67 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       authorize: async (credentials) => {
-        console.log(credentials);
-        
-        /* agregar el uso de credentials. email, un console.log(ver quue trae credentials), asignarlo a get userbyemail o usar la sesion de crear el usuario createUser de db*/
-        let user = await getUserByEmail(`${credentials.email}`);
-        if (user) {
-          return user;
-        }
-        console.log('Autenticación fallida');
-        if (adapter && adapter.createUser) {
-          const createUser = await adapter.createUser({
-              email: credentials.email as string,
-              id: credentials.email as string,
-          } as AdapterUser);
-        } else {
-            // Maneja el caso en que adapter o adapter.createUser no están definidos
-            console.error('El adapter o createUser no está definido');
-        }
-        user = await getUserByEmail(`${credentials.email}`);
+        const email =
+          typeof credentials?.email === "string"
+            ? normalizeEmail(credentials.email)
+            : "";
+        const password =
+          typeof credentials?.password === "string" ? credentials.password : "";
 
-        return user
+        if (!email || !password || !BACKEND_URL) {
+          return null;
+        }
+
+        let loginRes: Response;
+        try {
+          loginRes = await fetch(`${BACKEND_URL}/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+            cache: "no-store",
+          });
+        } catch {
+          return null;
+        }
+
+        if (!loginRes.ok) {
+          return null;
+        }
+
+        const backendUser = (await loginRes.json().catch(() => null)) as {
+          id?: number;
+          name?: string;
+          email?: string;
+        } | null;
+
+        if (!backendUser?.email) {
+          return null;
+        }
+
+        const normalizedEmail = normalizeEmail(backendUser.email);
+        let user = await getUserByEmail(normalizedEmail);
+
+        if (!user) {
+          const [created] = await db
+            .insert(users)
+            .values({
+              id: crypto.randomUUID(),
+              email: normalizedEmail,
+              name: backendUser.name ?? normalizedEmail.split("@")[0],
+            })
+            .onConflictDoNothing()
+            .returning();
+          user = created ?? (await getUserByEmail(normalizedEmail));
+        } else if (!user.name && backendUser.name) {
+          const [updated] = await db
+            .update(users)
+            .set({ name: backendUser.name })
+            .where(eq(users.id, user.id))
+            .returning();
+          user = updated ?? user;
+        }
+
+        return user ?? null;
       },
     }),
   ],
@@ -60,6 +130,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     signIn: "/login",
   },
   callbacks: {
+    async signIn({ user, account }) {
+      if (account?.provider === "google") {
+        const email = user.email ? normalizeEmail(user.email) : "";
+        if (!email) {
+          return false;
+        }
+        return syncUserWithBackend(email, user.name);
+      }
+      return true;
+    },
     async jwt({ token, user, account }) {
       if (account?.provider === "credentials") {
         token.credentials = true;

@@ -18,25 +18,24 @@ const RegisterPage = () => {
     setErrors([]);
     setLoading(true);
 
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/register`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name,
-          email,
-          password,
-        }),
-      }
-    );
+    const res = await fetch("/api/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name,
+        email,
+        password,
+      }),
+    });
 
-    const responseAPI = await res.json();
+    const responseAPI = (await res.json().catch(() => null)) as {
+      error?: string;
+    } | null;
 
     if (!res.ok) {
-      setErrors(responseAPI.message);
+      setErrors([responseAPI?.error ?? "No se pudo completar el registro"]);
       setLoading(false);
       return;
     }

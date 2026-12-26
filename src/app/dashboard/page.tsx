@@ -34,9 +34,7 @@ const Dashboard = () => {
   }
 
   const getCats = async () => {
-    const res = await fetch(`api/nestjs/cats`, {
-      method: "POST",
-    });
+    const res = await fetch(`api/nestjs/cats`);
     const data = await res.json();
     setdatares(data);
   };

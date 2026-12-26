@@ -49,12 +49,10 @@ async function syncUserWithBackend(email: string, name?: string | null) {
 }
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: DrizzleAdapter(db),
+  adapter,
   providers: [
     Resend({ from: "Acme <onboarding@resend.dev>" }),
-    Google({
-      allowDangerousEmailAccountLinking: true,
-    }),
+    Google({}),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
@@ -100,27 +98,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         const normalizedEmail = normalizeEmail(backendUser.email);
-        let user = await getUserByEmail(normalizedEmail);
-
-        if (!user) {
-          const [created] = await db
-            .insert(users)
-            .values({
-              id: crypto.randomUUID(),
-              email: normalizedEmail,
-              name: backendUser.name ?? normalizedEmail.split("@")[0],
-            })
-            .onConflictDoNothing()
-            .returning();
-          user = created ?? (await getUserByEmail(normalizedEmail));
-        } else if (!user.name && backendUser.name) {
-          const [updated] = await db
-            .update(users)
-            .set({ name: backendUser.name })
-            .where(eq(users.id, user.id))
-            .returning();
-          user = updated ?? user;
-        }
+        // La fila en Neon solo se crea vía /register o adapter (Google/Resend).
+        // Credentials no escribe en la base: requiere un usuario ya sincronizado
+        // porque la sesión en Neon depende de la FK userId -> user.id.
+        const user = await getUserByEmail(normalizedEmail);
 
         return user ?? null;
       },
@@ -131,14 +112,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   },
   callbacks: {
     async signIn({ user, account }) {
-      if (account?.provider === "google") {
-        const email = user.email ? normalizeEmail(user.email) : "";
-        if (!email) {
-          return false;
-        }
-        return syncUserWithBackend(email, user.name);
+      if (!account?.provider || account.provider === "credentials") {
+        return true;
       }
-      return true;
+      const email = user.email ? normalizeEmail(user.email) : "";
+      if (!email) {
+        return false;
+      }
+      return syncUserWithBackend(email, user.name);
     },
     async jwt({ token, user, account }) {
       if (account?.provider === "credentials") {

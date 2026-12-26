@@ -4,9 +4,24 @@ import { sign } from "jsonwebtoken";
 const JWT_SECRET = process.env.JWT_SECRET_nest as string;
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 
-export async function POST(_req: Request, { params }: { params: Promise<{ slugArr: string[] }> }) {
+// Allowlist explícita: ruta del backend -> métodos HTTP permitidos.
+const ALLOWED_ROUTES: Record<string, string[]> = {
+  cats: ["GET"],
+};
+
+type RouteContext = { params: Promise<{ slugArr: string[] }> };
+
+async function proxy(req: Request, { params }: RouteContext) {
   const { slugArr } = await params;
   const slug = slugArr.join("/");
+  const method = req.method.toUpperCase();
+
+  if (!ALLOWED_ROUTES[slug]?.includes(method)) {
+    return new Response(JSON.stringify({ error: "Route not allowed" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
 
   const session = await auth();
   const email = session?.user?.email;
@@ -48,7 +63,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ slugAr
     const token = sign({ email, role: user.role }, JWT_SECRET, { expiresIn: "1h" });
 
     const res = await fetch(`${BACKEND_URL}/${slug}`, {
-      method: "GET",
+      method,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
@@ -59,10 +74,12 @@ export async function POST(_req: Request, { params }: { params: Promise<{ slugAr
       status: res.status,
       headers: { "Content-Type": "application/json" },
     });
-  } catch (error) {
+  } catch {
     return new Response(JSON.stringify({ error: "el servidor backend no esta levando brooo" }), {
       status: 503,
       headers: { "Content-Type": "application/json" },
     });
   }
 }
+
+export const GET = proxy;

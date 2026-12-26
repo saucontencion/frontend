@@ -36,13 +36,6 @@ const Dashboard = () => {
   const getCats = async () => {
     const res = await fetch(`api/nestjs/cats`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: session.user.email,
-        role: "zoo",
-      }),
     });
     const data = await res.json();
     setdatares(data);

@@ -7,7 +7,6 @@ import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { db } from "./db/index";
 import { users } from "./db/schema";
 import { eq } from "drizzle-orm";
-import { uuid } from "drizzle-orm/gel-core";
 import { AdapterUser } from "next-auth/adapters";
 
 // Adaptador Drizzle
@@ -71,7 +70,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   jwt: {
     encode: async function (params) {
       if (params.token?.credentials) {
-        const sessionToken = `${uuid()}`;
+        const sessionToken = crypto.randomUUID();
 
         if (!params.token.sub) {
           throw new Error("No user ID found in token");

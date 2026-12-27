@@ -2,6 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { useState } from "react";
+import SetPasswordForm from "@/componets/SetPasswordForm";
 
 const Dashboard = () => {
   const { data: session, status } = useSession();
@@ -57,6 +58,12 @@ const Dashboard = () => {
                   🐱 Obtener Gatos
                 </button>
               </div>
+            </div>
+          </div>
+
+          <div className="row g-4 mb-4">
+            <div className="col-md-6">
+              <SetPasswordForm />
             </div>
           </div>
 

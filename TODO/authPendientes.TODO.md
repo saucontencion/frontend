@@ -4,9 +4,9 @@ Contexto: login con Google crea usuario en Nest con `password: null` (solo Googl
 El formulario de credenciales valida contra bcrypt en Nest, por lo que esas cuentas no pueden entrar con contraseña.
 
 ## 1. Definir / restablecer contraseña para usuarios de Google
-- [ ] Flujo "configurar contraseña" desde sesión autenticada (actualiza hash en Nest vía endpoint protegido).
+- [x] Frontend: formulario en `/dashboard` + `POST /api/set-password` (verifica sesión y rol real en Nest vía `/auth/role`).
+- [x] Backend Nest: endpoint protegido `POST /auth/set-password` implementado en `backend/src/auth` (hashea con bcrypt y actualiza solo `password` del usuario autenticado).
 - [ ] O alternativo: flujo de restablecimiento por email (Resend ya configurado) que genere link con token de un solo uso.
-- [ ] Al definir contraseña, escribir `password` en Nest sin tocar `role` ni `name`.
 - [ ] Verificar que luego del set-password el login por credenciales completa sesión en Neon (crea/encuentra fila por email).
 
 ## 2. Verificación de email antes de auto-vincular Google

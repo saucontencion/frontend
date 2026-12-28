@@ -1,10 +1,11 @@
 "use client";
-import { useContextHook } from "@/context/socketPeer";
+import { useContextHook, OnlineUser } from "@/context/socketPeer";
 
 const ListOnlineUsers = () => {
   const { onlineUsers, handleCall, socket } = useContextHook();
+  const users = (onlineUsers ?? []) as OnlineUser[];
 
-  if (!onlineUsers || onlineUsers.length === 0) {
+  if (users.length === 0) {
     return (
       <div className="glass-card p-4 text-center" style={{ margin: "1rem auto", maxWidth: "380px", color: "var(--text-muted)" }}>
         <p className="mb-0 small">No hay usuarios en línea</p>
@@ -12,7 +13,7 @@ const ListOnlineUsers = () => {
     );
   }
 
-  const otherUsers = onlineUsers.filter(u => u.socketId !== socket?.id);
+  const otherUsers = users.filter((u: OnlineUser) => u.socketId !== socket?.id);
 
   if (otherUsers.length === 0) {
     return (
@@ -28,7 +29,7 @@ const ListOnlineUsers = () => {
         👥 En Línea ({otherUsers.length})
       </h6>
       <div className="d-flex flex-column gap-2">
-        {otherUsers.map((onlineUser) => (
+        {otherUsers.map((onlineUser: OnlineUser) => (
           <div
             key={onlineUser.socketId}
             onClick={() => handleCall(onlineUser)}

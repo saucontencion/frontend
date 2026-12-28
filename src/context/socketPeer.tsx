@@ -3,6 +3,8 @@ import { useCallback, useContext, useEffect, useState, useRef, createContext, Re
 import Peer from 'simple-peer';
 import { io, Socket } from "socket.io-client";
 
+export type OnlineUser = { socketId: string; name?: string };
+
 export const PeerContext = createContext<any>(null);
 
 export const ContextProvider = (props: { children: ReactNode }) => {
@@ -10,7 +12,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
 
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
-  const [onlineUsers, setOnlineUsers] = useState<any>(null);
+  const [onlineUsers, setOnlineUsers] = useState<OnlineUser[] | null>(null);
   const [peerOnData, setPeerOnData] = useState<any[]>([]);
   const [calledEnd, setCalledEnd] = useState(true);
   const [ongoingCall, setongoingCall] = useState<any>(null);

@@ -42,6 +42,8 @@ function LoginContent() {
       if (responseNextAuth.code === "email_no_verificado") {
         setUnverifiedEmail(email);
         setErrors(["Tu correo aún no está verificado."]);
+      } else if (responseNextAuth.code === "usuario_no_existe") {
+        setErrors(["El usuario no existe."]);
       } else {
         setErrors(responseNextAuth.error.split(","));
       }

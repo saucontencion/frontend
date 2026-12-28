@@ -11,6 +11,10 @@ import { eq } from "drizzle-orm";
 // Adaptador Drizzle
 const adapter = DrizzleAdapter(db);
 
+class UserNotFoundError extends CredentialsSignin {
+  code = "usuario_no_existe";
+}
+
 class EmailNotVerifiedError extends CredentialsSignin {
   code = "email_no_verificado";
 }
@@ -107,7 +111,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // porque la sesión en Neon depende de la FK userId -> user.id.
         const user = await getUserByEmail(normalizedEmail);
 
-        if (!user?.emailVerified) {
+        if (!user) {
+          throw new UserNotFoundError();
+        }
+
+        if (!user.emailVerified) {
           throw new EmailNotVerifiedError();
         }
 

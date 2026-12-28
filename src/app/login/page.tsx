@@ -44,8 +44,10 @@ function LoginContent() {
         setErrors(["Tu correo aún no está verificado."]);
       } else if (responseNextAuth.code === "usuario_no_existe") {
         setErrors(["El usuario no existe."]);
+      } else if (responseNextAuth.code === "credenciales_invalidas") {
+        setErrors(["Correo o contraseña incorrectos."]);
       } else {
-        setErrors(responseNextAuth.error.split(","));
+        setErrors(["No se pudo iniciar sesión. Intenta de nuevo."]);
       }
       setLoading(false);
       return;

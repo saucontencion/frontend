@@ -19,6 +19,10 @@ class EmailNotVerifiedError extends CredentialsSignin {
   code = "email_no_verificado";
 }
 
+class InvalidCredentialsError extends CredentialsSignin {
+  code = "credenciales_invalidas";
+}
+
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 const INTERNAL_SYNC_SECRET = process.env.INTERNAL_SYNC_SECRET;
 
@@ -76,7 +80,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           typeof credentials?.password === "string" ? credentials.password : "";
 
         if (!email || !password || !BACKEND_URL) {
-          return null;
+          throw new InvalidCredentialsError();
         }
 
         let loginRes: Response;
@@ -88,11 +92,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             cache: "no-store",
           });
         } catch {
-          return null;
+          throw new InvalidCredentialsError();
         }
 
         if (!loginRes.ok) {
-          return null;
+          throw new InvalidCredentialsError();
         }
 
         const backendUser = (await loginRes.json().catch(() => null)) as {
@@ -102,7 +106,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         } | null;
 
         if (!backendUser?.email) {
-          return null;
+          throw new InvalidCredentialsError();
         }
 
         const normalizedEmail = normalizeEmail(backendUser.email);

@@ -52,7 +52,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter,
   providers: [
     Resend({ from: "Acme <onboarding@resend.dev>" }),
-    Google({}),
+    Google({ allowDangerousEmailAccountLinking: true }),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
@@ -103,7 +103,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // porque la sesión en Neon depende de la FK userId -> user.id.
         const user = await getUserByEmail(normalizedEmail);
 
-        return user ?? null;
+        if (!user?.emailVerified) {
+          return null;
+        }
+
+        return user;
       },
     }),
   ],

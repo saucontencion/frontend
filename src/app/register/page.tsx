@@ -1,21 +1,20 @@
 "use client";
 
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
 
 const RegisterPage = () => {
   const [errors, setErrors] = useState<string[]>([]);
+  const [success, setSuccess] = useState<string | null>(null);
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrors([]);
+    setSuccess(null);
     setLoading(true);
 
     const res = await fetch("/api/register", {
@@ -40,19 +39,10 @@ const RegisterPage = () => {
       return;
     }
 
-    const responseNextAuth = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-
-    if (responseNextAuth?.error) {
-      setErrors(responseNextAuth.error.split(","));
-      setLoading(false);
-      return;
-    }
-
-    router.push("/dashboard");
+    setSuccess(
+      "Cuenta creada. Revisa tu correo y verifica tu cuenta antes de iniciar sesión."
+    );
+    setLoading(false);
   };
 
   return (
@@ -108,6 +98,15 @@ const RegisterPage = () => {
                   minLength={6}
                 />
               </div>
+
+              {success && (
+                <div className="alert alert-success mb-0 py-2 rounded-3 small">
+                  {success}{" "}
+                  <Link href="/login" style={{ fontWeight: 600 }}>
+                    Ir a iniciar sesión
+                  </Link>
+                </div>
+              )}
 
               {errors.length > 0 && (
                 <div className="alert alert-danger mb-0 py-2 rounded-3">

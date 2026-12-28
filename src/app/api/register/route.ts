@@ -121,15 +121,18 @@ export async function POST(req: Request) {
   }
 
   // Enviar correo de verificación (no bloquea el registro si falla el envío)
+  let emailSent = true;
   try {
     const token = await createEmailVerificationToken(normalizedEmail);
     const emailResult = await sendEmailVerification(normalizedEmail, token);
     if (!emailResult.ok) {
+      emailSent = false;
       console.error("Error enviando correo de verificación", await emailResult.text());
     }
   } catch (error) {
+    emailSent = false;
     console.error("Error enviando correo de verificación", error);
   }
 
-  return json({ ok: true }, 201);
+  return json({ ok: true, emailSent }, 201);
 }

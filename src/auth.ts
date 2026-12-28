@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Google from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend";
@@ -10,6 +10,10 @@ import { eq } from "drizzle-orm";
 
 // Adaptador Drizzle
 const adapter = DrizzleAdapter(db);
+
+class EmailNotVerifiedError extends CredentialsSignin {
+  code = "email_no_verificado";
+}
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 const INTERNAL_SYNC_SECRET = process.env.INTERNAL_SYNC_SECRET;
@@ -104,7 +108,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const user = await getUserByEmail(normalizedEmail);
 
         if (!user?.emailVerified) {
-          return null;
+          throw new EmailNotVerifiedError();
         }
 
         return user;

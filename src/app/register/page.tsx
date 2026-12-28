@@ -6,6 +6,7 @@ import Link from "next/link";
 const RegisterPage = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const [success, setSuccess] = useState<string | null>(null);
+  const [emailFailed, setEmailFailed] = useState(false);
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
@@ -15,6 +16,7 @@ const RegisterPage = () => {
     event.preventDefault();
     setErrors([]);
     setSuccess(null);
+    setEmailFailed(false);
     setLoading(true);
 
     const res = await fetch("/api/register", {
@@ -31,6 +33,7 @@ const RegisterPage = () => {
 
     const responseAPI = (await res.json().catch(() => null)) as {
       error?: string;
+      emailSent?: boolean;
     } | null;
 
     if (!res.ok) {
@@ -39,9 +42,14 @@ const RegisterPage = () => {
       return;
     }
 
-    setSuccess(
-      "Cuenta creada. Revisa tu correo y verifica tu cuenta antes de iniciar sesión."
-    );
+    if (responseAPI?.emailSent === false) {
+      setEmailFailed(true);
+      setSuccess("Cuenta creada.");
+    } else {
+      setSuccess(
+        "Cuenta creada. Revisa tu correo y verifica tu cuenta antes de iniciar sesión."
+      );
+    }
     setLoading(false);
   };
 
@@ -99,7 +107,19 @@ const RegisterPage = () => {
                 />
               </div>
 
-              {success && (
+              {emailFailed && (
+                <div className="alert alert-warning mb-0 py-2 rounded-3 small">
+                  Cuenta creada, pero no pudimos enviar el correo de verificación.{" "}
+                  <Link
+                    href={`/verify-email?email=${encodeURIComponent(email)}`}
+                    style={{ fontWeight: 600 }}
+                  >
+                    Reintentar envío
+                  </Link>
+                </div>
+              )}
+
+              {success && !emailFailed && (
                 <div className="alert alert-success mb-0 py-2 rounded-3 small">
                   {success}{" "}
                   <Link href="/login" style={{ fontWeight: 600 }}>

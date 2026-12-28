@@ -20,6 +20,7 @@ function LoginContent() {
   const [errors, setErrors] = useState<string[]>(
     verificationError ? [verificationError] : []
   );
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [loading, setLoading] = useState(false);
@@ -28,6 +29,7 @@ function LoginContent() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrors([]);
+    setUnverifiedEmail(null);
     setLoading(true);
 
     const responseNextAuth = await signIn("credentials", {
@@ -37,7 +39,12 @@ function LoginContent() {
     });
 
     if (responseNextAuth?.error) {
-      setErrors(responseNextAuth.error.split(","));
+      if (responseNextAuth.code === "email_no_verificado") {
+        setUnverifiedEmail(email);
+        setErrors(["Tu correo aún no está verificado."]);
+      } else {
+        setErrors(responseNextAuth.error.split(","));
+      }
       setLoading(false);
       return;
     }
@@ -98,6 +105,16 @@ function LoginContent() {
                       <li key={error}>{error}</li>
                     ))}
                   </ul>
+                  {unverifiedEmail && (
+                    <div className="small mt-1">
+                      <Link
+                        href={`/verify-email?email=${encodeURIComponent(unverifiedEmail)}`}
+                        style={{ fontWeight: 600 }}
+                      >
+                        Reenviar correo de verificación
+                      </Link>
+                    </div>
+                  )}
                 </div>
               )}
 

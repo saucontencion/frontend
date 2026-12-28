@@ -1,8 +1,10 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+
+const RESEND_COOLDOWN_SECONDS = 60;
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
@@ -12,6 +14,13 @@ function VerifyEmailContent() {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const handleResend = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -19,22 +28,38 @@ function VerifyEmailContent() {
     setError(null);
     setSent(false);
 
-    const res = await fetch("/api/auth/resend-verification", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
 
-    const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
 
-    if (!res.ok) {
-      setError(data?.error ?? "No se pudo reenviar el correo");
+      if (res.status === 429) {
+        const retryAfter = Number(res.headers.get("Retry-After"));
+        setCooldown(
+          Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.ceil(retryAfter)
+            : RESEND_COOLDOWN_SECONDS
+        );
+        setError(data?.error ?? "Demasiados intentos. Intenta de nuevo más tarde.");
+        return;
+      }
+
+      if (!res.ok) {
+        setError(data?.error ?? "No se pudo reenviar el correo");
+        return;
+      }
+
+      setSent(true);
+      setCooldown(RESEND_COOLDOWN_SECONDS);
+    } catch {
+      setError("No se pudo conectar con el servidor");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setSent(true);
-    setLoading(false);
   };
 
   return (
@@ -80,9 +105,13 @@ function VerifyEmailContent() {
               <button
                 type="submit"
                 className="btn-custom-primary w-100"
-                disabled={loading}
+                disabled={loading || cooldown > 0}
               >
-                {loading ? "Enviando..." : "Reenviar correo"}
+                {loading
+                  ? "Enviando..."
+                  : cooldown > 0
+                    ? `Reenviar en ${cooldown}s`
+                    : "Reenviar correo"}
               </button>
             </form>
 

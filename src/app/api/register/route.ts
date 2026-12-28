@@ -2,6 +2,7 @@ import { db } from "@/db/index";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { sendEmailVerification } from "@/app/lib/email";
+import { createEmailVerificationToken } from "@/app/lib/verification-token";
 
 function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), {
@@ -100,7 +101,7 @@ export async function POST(req: Request) {
 
   // Enviar correo de verificación (no bloquea el registro si falla el envío)
   try {
-    const token = crypto.randomUUID();
+    const token = await createEmailVerificationToken(normalizedEmail);
     const emailResult = await sendEmailVerification(normalizedEmail, token);
     if (!emailResult.ok) {
       console.error("Error enviando correo de verificación", await emailResult.text());

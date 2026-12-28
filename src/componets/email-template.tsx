@@ -1,13 +1,15 @@
 import * as React from 'react';
 
 interface EmailTemplateProps {
-  firstName: string;
+  verificationUrl: string;
 }
 
 export const EmailTemplate: React.FC<Readonly<EmailTemplateProps>> = ({
-  firstName,
+  verificationUrl,
 }) => (
   <div>
-    <h1>Welcome, {firstName}!</h1>
+    <h1>Verifica tu correo</h1>
+    <p>Haz clic en el siguiente enlace para verificar tu cuenta:</p>
+    <a href={verificationUrl}>Verificar correo</a>
   </div>
 );

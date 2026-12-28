@@ -1,7 +1,7 @@
-import { nanoid } from "nanoid";
 import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { sendEmailVerification } from "./app/lib/email";
+import { createEmailVerificationToken } from "./app/lib/verification-token";
 
 
 // Notice this is only an object, not a full Auth.js instance
@@ -16,7 +16,7 @@ export default {
         }
 
         // verificación de email
-        const token = nanoid();
+        const token = await createEmailVerificationToken(email);
 
         // enviar email de verificación
         await sendEmailVerification(email, token);

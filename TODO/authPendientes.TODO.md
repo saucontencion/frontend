@@ -9,9 +9,6 @@ El formulario de credenciales valida contra bcrypt en Nest, por lo que esas cuen
 - [ ] O alternativo: flujo de restablecimiento por email (Resend ya configurado) que genere link con token de un solo uso.
 - [ ] Verificar que luego del set-password el login por credenciales completa sesión en Neon (crea/encuentra fila por email).
 
-## 2. Verificación de email antes de auto-vincular Google
-- [ ] Implementar envío y verificación de email en `/register` (Resend).
-- [x] Desactivar temporalmente `allowDangerousEmailAccountLinking` en `src/auth.ts` (mitiga el pre-register hijack).
-- [ ] Marcar `emailVerified` en Neon (`user`) al verificar.
-- [ ] Reactivar `allowDangerousEmailAccountLinking: true` en Google solo cuando la verificación de email esté implementada.
-- [ ] Riesgo actual mitigado: sin verificación no se auto-vincula Google con cuentas existentes; no reactivar el flag antes de verificar correo.
+## 2. Pendiente externo (Blocker producción)
+- [ ] Verificar dominio en Resend (DNS SPF/DKIM) y configurar `EMAIL_FROM` en producción.
+  Hasta tener dominio, en local `onboarding@resend.dev` solo entrega al correo dueño de la cuenta Resend.

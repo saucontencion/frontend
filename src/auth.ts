@@ -125,20 +125,34 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
       return syncUserWithBackend(email, user.name);
     },
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, profile }) {
       if (account?.provider === "credentials") {
         token.credentials = true;
+      }
+
+      if (account?.provider === "google") {
+        const picture =
+          typeof profile?.picture === "string" ? profile.picture : null;
+        if (picture) {
+          token.picture = picture;
+        }
       }
 
       return token;
     },
   },
   events: {
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (account?.provider === "google" && user?.email) {
+        const picture =
+          typeof profile?.picture === "string" ? profile.picture : null;
+
         await db
           .update(users)
-          .set({ emailVerified: new Date() })
+          .set({
+            emailVerified: new Date(),
+            ...(picture ? { image: picture } : {}),
+          })
           .where(eq(users.email, normalizeEmail(user.email)));
       }
     },

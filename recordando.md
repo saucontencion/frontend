@@ -1,3 +1,6 @@
+> Documento canónico actualizado: [`docs/BASES-DE-DATOS.md`](docs/BASES-DE-DATOS.md).
+> Esta nota queda como referencia histórica.
+
 No exactamente. La división no es "público vs privado" ni "vistas sin autenticación vs datos personales". Es simplemente **qué tablas pertenecen a cada base de datos**:
 
 ## Qué hay realmente en Neon (vía Drizzle)

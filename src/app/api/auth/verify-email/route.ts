@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users, verificationTokens } from "@/db/schema";
 import { hashVerificationToken } from "@/app/lib/verification-token";
+import { getGravatarUrl } from "@/app/lib/avatar";
 
 export async function GET(req: NextRequest) {
   const loginUrl = new URL("/login", req.url);
@@ -33,7 +34,10 @@ export async function GET(req: NextRequest) {
 
     await db
       .update(users)
-      .set({ emailVerified: new Date() })
+      .set({
+        emailVerified: new Date(),
+        image: sql`COALESCE(${users.image}, ${getGravatarUrl(record.identifier)})`,
+      })
       .where(eq(users.email, record.identifier));
 
     await db

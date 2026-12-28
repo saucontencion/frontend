@@ -3,6 +3,7 @@ import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { sendEmailVerification } from "@/app/lib/email";
 import { createEmailVerificationToken } from "@/app/lib/verification-token";
+import { getGravatarUrl } from "@/app/lib/avatar";
 
 function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), {
@@ -90,6 +91,7 @@ export async function POST(req: Request) {
         id: crypto.randomUUID(),
         email: normalizedEmail,
         name: trimmedName,
+        image: getGravatarUrl(normalizedEmail),
       })
       .onConflictDoNothing();
   } catch {

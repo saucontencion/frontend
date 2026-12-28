@@ -6,7 +6,7 @@ import {
   hasRecentVerificationToken,
 } from "@/app/lib/verification-token";
 import { sendEmailVerification } from "@/app/lib/email";
-import { checkRateLimit } from "@/app/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/app/lib/rate-limit";
 
 const IP_LIMIT = 10;
 const IP_WINDOW_MS = 60 * 60 * 1000; // 10 reenvíos por hora por IP
@@ -16,15 +16,6 @@ function json(body: unknown, status: number, headers?: HeadersInit) {
     status,
     headers: { "Content-Type": "application/json", ...headers },
   });
-}
-
-function getClientIp(req: Request) {
-  const forwardedFor = req.headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    const first = forwardedFor.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
 export async function POST(req: Request) {

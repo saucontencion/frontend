@@ -15,6 +15,15 @@ const store = new Map<string, RateLimitEntry>();
 
 const MAX_ENTRIES = 10_000;
 
+export function getClientIp(req: Request) {
+  const forwardedFor = req.headers.get("x-forwarded-for");
+  if (forwardedFor) {
+    const first = forwardedFor.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return req.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
 export function checkRateLimit(
   key: string,
   limit: number,

@@ -4,15 +4,34 @@ import { eq } from "drizzle-orm";
 import { sendEmailVerification } from "@/app/lib/email";
 import { createEmailVerificationToken } from "@/app/lib/verification-token";
 import { getGravatarUrl } from "@/app/lib/avatar";
+import { checkRateLimit, getClientIp } from "@/app/lib/rate-limit";
 
-function json(body: unknown, status: number) {
+const REGISTER_IP_LIMIT = 5;
+const REGISTER_IP_WINDOW_MS = 60 * 60 * 1000; // 5 registros por hora por IP
+
+function json(body: unknown, status: number, headers?: HeadersInit) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
   });
 }
 
 export async function POST(req: Request) {
+  const ip = getClientIp(req);
+  const rateLimit = checkRateLimit(
+    `register:${ip}`,
+    REGISTER_IP_LIMIT,
+    REGISTER_IP_WINDOW_MS
+  );
+
+  if (!rateLimit.ok) {
+    return json(
+      { error: "Demasiados intentos. Intenta de nuevo más tarde." },
+      429,
+      { "Retry-After": String(rateLimit.retryAfterSeconds) }
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();

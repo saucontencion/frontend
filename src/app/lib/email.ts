@@ -12,8 +12,11 @@ export const sendEmailVerification = async (email: string, token: string) => {
     const { data, error } = await resend.emails.send({
       from: process.env.EMAIL_FROM ?? "Acme <onboarding@resend.dev>",
       to: [email],
-      subject: "Verify your email",
-      react: await EmailTemplate({ verificationUrl }),
+      subject: "Bienvenido/a: verifica tu correo",
+      react: await EmailTemplate({
+        verificationUrl,
+        logoUrl: `${baseUrl}/logo-email.png`,
+      }),
     });
     if (error) {
       return Response.json({ error }, { status: 500 });

@@ -1,6 +1,7 @@
 import { db } from "@/db/index";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { sendEmailVerification } from "@/app/lib/email";
 
 function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), {
@@ -95,6 +96,17 @@ export async function POST(req: Request) {
       { error: "Usuario creado en el backend, pero falló la sincronización" },
       500
     );
+  }
+
+  // Enviar correo de verificación (no bloquea el registro si falla el envío)
+  try {
+    const token = crypto.randomUUID();
+    const emailResult = await sendEmailVerification(normalizedEmail, token);
+    if (!emailResult.ok) {
+      console.error("Error enviando correo de verificación", await emailResult.text());
+    }
+  } catch (error) {
+    console.error("Error enviando correo de verificación", error);
   }
 
   return json({ ok: true }, 201);

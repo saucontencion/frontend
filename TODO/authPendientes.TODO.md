@@ -9,6 +9,14 @@ El formulario de credenciales valida contra bcrypt en Nest, por lo que esas cuen
 - [ ] O alternativo: flujo de restablecimiento por email (Resend ya configurado) que genere link con token de un solo uso.
 - [ ] Verificar que luego del set-password el login por credenciales completa sesión en Neon (crea/encuentra fila por email).
 
-## 2. Pendiente externo (Blocker producción)
+## 2. Seguridad de vinculación y verificación
+- [x] `allowDangerousEmailAccountLinking` desactivado en Google.
+- [x] Auto-vínculo Google solo para usuarios existentes con `emailVerified` (o reclamación de cuenta no verificada invalidando la contraseña previa en Nest).
+- [x] Magic link (Resend) sobre cuenta no verificada invalida la contraseña previa en Nest antes de verificar.
+- [x] El enlace de verificación exige la contraseña del registro en `/verify-email/confirm` antes de marcar `emailVerified`.
+- [x] Confirmación de verificación con rate limit (10 intentos / 15 min por IP) y mensajes de error de vinculación/reclamación en login.
+- [x] Backend Nest: `POST /auth/clear-password` con `InternalGuard` que pone `password: null` en la cuenta existente.
+
+## 3. Pendiente externo (Blocker producción)
 - [ ] Verificar dominio en Resend (DNS SPF/DKIM) y configurar `EMAIL_FROM` en producción.
   Hasta tener dominio, en local `onboarding@resend.dev` solo entrega al correo dueño de la cuenta Resend.

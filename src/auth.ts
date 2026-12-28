@@ -5,8 +5,8 @@ import Resend from "next-auth/providers/resend";
 import { encode as defaultEncode } from "next-auth/jwt";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { db } from "./db/index";
-import { users } from "./db/schema";
-import { eq } from "drizzle-orm";
+import { accounts, users } from "./db/schema";
+import { and, eq } from "drizzle-orm";
 
 // Adaptador Drizzle
 const adapter = DrizzleAdapter(db);
@@ -60,11 +60,91 @@ async function syncUserWithBackend(email: string, name?: string | null) {
   }
 }
 
+async function clearBackendPassword(email: string) {
+  if (!BACKEND_URL || !INTERNAL_SYNC_SECRET) {
+    return false;
+  }
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/auth/clear-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-internal-secret": INTERNAL_SYNC_SECRET,
+      },
+      body: JSON.stringify({ email }),
+      cache: "no-store",
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function getAccountByProvider(
+  provider: string,
+  providerAccountId: string
+) {
+  const [account] = await db
+    .select({ userId: accounts.userId })
+    .from(accounts)
+    .where(
+      and(
+        eq(accounts.provider, provider),
+        eq(accounts.providerAccountId, providerAccountId)
+      )
+    )
+    .limit(1);
+
+  return account ?? null;
+}
+
+async function linkOAuthAccount(
+  userId: string,
+  account: {
+    type: string;
+    provider: string;
+    providerAccountId: string;
+    refresh_token?: string | null;
+    access_token?: string | null;
+    expires_at?: number | null;
+    token_type?: string | null;
+    scope?: string | null;
+    id_token?: string | null;
+    session_state?: string | null;
+  }
+) {
+  await db
+    .insert(accounts)
+    .values({
+      userId,
+      type: account.type as "oauth" | "oidc" | "email" | "webauthn",
+      provider: account.provider,
+      providerAccountId: account.providerAccountId,
+      refresh_token: account.refresh_token ?? null,
+      access_token: account.access_token ?? null,
+      expires_at: account.expires_at ?? null,
+      token_type: account.token_type ?? null,
+      scope: account.scope ?? null,
+      id_token: account.id_token ?? null,
+      session_state: account.session_state ?? null,
+    })
+    .onConflictDoNothing({
+      target: [accounts.provider, accounts.providerAccountId],
+    });
+
+  const linked = await getAccountByProvider(
+    account.provider,
+    account.providerAccountId
+  );
+  return linked?.userId === userId;
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter,
   providers: [
     Resend({ from: "Acme <onboarding@resend.dev>" }),
-    Google({ allowDangerousEmailAccountLinking: true }),
+    Google({}),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
@@ -131,7 +211,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     signIn: "/login",
   },
   callbacks: {
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (!account?.provider || account.provider === "credentials") {
         return true;
       }
@@ -139,6 +219,85 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (!email) {
         return false;
       }
+
+      if (account.provider === "google") {
+        const googleProfile = profile as
+          | { email_verified?: unknown }
+          | undefined;
+        const providerAccountId = account.providerAccountId;
+
+        if (
+          googleProfile?.email_verified !== true ||
+          !providerAccountId
+        ) {
+          return false;
+        }
+
+        const existing = await getUserByEmail(email);
+        if (existing) {
+          const linkedAccount = await getAccountByProvider(
+            "google",
+            providerAccountId
+          );
+
+          if (linkedAccount && linkedAccount.userId !== existing.id) {
+            return "/login?error=cuenta_vinculada";
+          }
+
+          if (!linkedAccount) {
+            if (!existing.emailVerified) {
+              // Google demuestra la propiedad del correo: invalida la
+              // contraseña de un posible pre-registro antes de vincular.
+              const cleared = await clearBackendPassword(email);
+              if (!cleared) {
+                return "/login?error=reclamacion_fallida";
+              }
+            }
+
+            const linked = await linkOAuthAccount(existing.id, {
+              type: account.type ?? "oidc",
+              provider: "google",
+              providerAccountId,
+              refresh_token: account.refresh_token ?? null,
+              access_token: account.access_token ?? null,
+              expires_at: account.expires_at ?? null,
+              token_type: account.token_type ?? null,
+              scope: account.scope ?? null,
+              id_token: account.id_token ?? null,
+              session_state:
+                typeof account.session_state === "string"
+                  ? account.session_state
+                  : null,
+            });
+
+            if (!linked) {
+              return "/login?error=vinculacion_fallida";
+            }
+          } else if (!existing.emailVerified) {
+            // Cuenta legada vinculada a Google sin verificar: invalida
+            // cualquier contraseña preexistente antes de verificarla.
+            const cleared = await clearBackendPassword(email);
+            if (!cleared) {
+              return "/login?error=reclamacion_fallida";
+            }
+          }
+        }
+
+        return syncUserWithBackend(email, user.name);
+      }
+
+      if (account.type === "email") {
+        const existing = await getUserByEmail(email);
+        if (existing && !existing.emailVerified) {
+          // El magic link demuestra la propiedad del correo: invalida la
+          // contraseña de un posible pre-registro antes de verificar.
+          const cleared = await clearBackendPassword(email);
+          if (!cleared) {
+            return "/login?error=reclamacion_fallida";
+          }
+        }
+      }
+
       return syncUserWithBackend(email, user.name);
     },
     async jwt({ token, user, account, profile }) {

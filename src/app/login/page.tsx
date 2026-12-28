@@ -15,7 +15,17 @@ function LoginContent() {
       ? "El enlace de verificación es inválido o expiró."
       : errorParam === "verificacion_fallida"
         ? "No se pudo verificar el correo. Intenta de nuevo."
-        : null;
+        : errorParam === "reclamacion_fallida"
+          ? "No se pudo reclamar la cuenta. Intenta de nuevo."
+          : errorParam === "vinculacion_fallida"
+            ? "No se pudo vincular la cuenta de Google. Intenta de nuevo."
+            : errorParam === "cuenta_vinculada"
+              ? "Esa cuenta de Google ya está vinculada a otro usuario."
+              : errorParam === "OAuthAccountNotLinked"
+                ? "Ese correo ya tiene una cuenta. Inicia con tu método original."
+                : errorParam === "AccessDenied"
+                  ? "No se pudo iniciar sesión con ese proveedor."
+                  : null;
 
   const [errors, setErrors] = useState<string[]>(
     verificationError ? [verificationError] : []

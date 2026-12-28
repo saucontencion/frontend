@@ -129,7 +129,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (account?.provider === "credentials") {
         token.credentials = true;
       }
+
       return token;
+    },
+  },
+  events: {
+    async signIn({ user, account }) {
+      if (account?.provider === "google" && user?.email) {
+        await db
+          .update(users)
+          .set({ emailVerified: new Date() })
+          .where(eq(users.email, normalizeEmail(user.email)));
+      }
     },
   },
   jwt: {

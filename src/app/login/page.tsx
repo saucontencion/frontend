@@ -1,12 +1,25 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 
-const LoginPage = () => {
-  const [errors, setErrors] = useState<string[]>([]);
+function LoginContent() {
+  const searchParams = useSearchParams();
+  const verified = searchParams.get("verified") === "1";
+  const errorParam = searchParams.get("error");
+
+  const verificationError =
+    errorParam === "token_invalido"
+      ? "El enlace de verificación es inválido o expiró."
+      : errorParam === "verificacion_fallida"
+        ? "No se pudo verificar el correo. Intenta de nuevo."
+        : null;
+
+  const [errors, setErrors] = useState<string[]>(
+    verificationError ? [verificationError] : []
+  );
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [loading, setLoading] = useState(false);
@@ -37,6 +50,12 @@ const LoginPage = () => {
       <div className="row justify-content-center">
         <div className="col-md-6 col-lg-5">
           <div className="glass-card p-5 animate-fade-in">
+            {verified && (
+              <div className="alert alert-success py-2 rounded-3 small text-center">
+                Correo verificado. Ya puedes iniciar sesión.
+              </div>
+            )}
+
             <div className="text-center mb-4">
               <span className="badge-pill mb-2">🔐 Autenticación</span>
               <h2 className="fw-bold">Bienvenido de nuevo</h2>
@@ -102,6 +121,12 @@ const LoginPage = () => {
       </div>
     </div>
   );
-};
+}
 
-export default LoginPage;
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="container py-5 text-center">Cargando...</div>}>
+      <LoginContent />
+    </Suspense>
+  );
+}

@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { verificationTokens } from "@/db/schema";
 
@@ -10,6 +11,9 @@ export function hashVerificationToken(token: string) {
 
 export async function createEmailVerificationToken(identifier: string) {
   const token = randomBytes(32).toString("hex");
+  await db
+    .delete(verificationTokens)
+    .where(eq(verificationTokens.identifier, identifier));
   await db.insert(verificationTokens).values({
     identifier,
     token: hashVerificationToken(token),

@@ -104,6 +104,13 @@ const RegisterPage = () => {
                   {success}{" "}
                   <Link href="/login" style={{ fontWeight: 600 }}>
                     Ir a iniciar sesión
+                  </Link>{" "}
+                  ·{" "}
+                  <Link
+                    href={`/verify-email?email=${encodeURIComponent(email)}`}
+                    style={{ fontWeight: 600 }}
+                  >
+                    Reenviar correo
                   </Link>
                 </div>
               )}

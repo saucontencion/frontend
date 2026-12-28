@@ -10,7 +10,7 @@ export const sendEmailVerification = async (email: string, token: string) => {
     const verificationUrl = `${baseUrl}/api/auth/verify-email?token=${encodeURIComponent(token)}`;
 
     const { data, error } = await resend.emails.send({
-      from: 'Acme <onboarding@resend.dev>',
+      from: process.env.EMAIL_FROM ?? "Acme <onboarding@resend.dev>",
       to: [email],
       subject: "Verify your email",
       react: await EmailTemplate({ verificationUrl }),

@@ -10,7 +10,7 @@ type PeerMessage = {
 };
 
 export default function Chat() {
-  const { emitPData, peerOnData, ongoingCall, handleHungup } = useContextHook();
+  const { emitPData, peerOnData, ongoingCall, peerConnected, handleHungup } = useContextHook();
 
   const messages = (peerOnData ?? []) as PeerMessage[];
   const callStatus =
@@ -56,7 +56,7 @@ export default function Chat() {
             color: "var(--text-muted)"
           }}
         >
-          ⚠️ Selecciona un usuario en línea para iniciar una llamada y habilitar el chat.
+          ⚠️ Agregá un contacto y dale consentimiento (ambos deben hacerlo) para verlo en línea; luego seleccionalo para iniciar una llamada y habilitar el chat.
         </div>
       )}
 
@@ -87,7 +87,7 @@ export default function Chat() {
         )}
       </div>
 
-      <ChatForm onSendMessage={emitPData} />
+      <ChatForm onSendMessage={emitPData} disabled={!peerConnected} />
     </div>
   );
 }

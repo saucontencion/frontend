@@ -33,7 +33,7 @@ Modelos actuales (`prisma/schema.prisma`):
 El código marcado con `TODO(limpieza)` no se usa hoy y queda pendiente de revisión/eliminación futura.
 
 > **Frontera de identidad:** vive en NextAuth + Neon (email, contraseña, verificación, sesión).
-> Nest solo expone `POST /auth/sync` (sub + nombre + email de contacto, protegido con `x-internal-secret`) y `GET /auth/role`.
+> Nest solo expone `POST /auth/sync` (sub + nombre + email de contacto, protegido con JWT interno EdDSA (`Authorization: Bearer`)) y `GET /auth/role`.
 > El email se guarda en Nest solo como contacto: no viaja en el JWT del BFF ni en grants.
 > No existen `/auth/login`, `/auth/register`, `/auth/set-password` ni `/auth/clear-password` en Nest.
 
@@ -47,8 +47,8 @@ El código marcado con `TODO(limpieza)` no se usa hoy y queda pendiente de revis
 
 ## Variables y secretos
 
-- Frontend: `DATABASE_URL` → Neon. `NEXT_PUBLIC_BACKEND_URL` → API Nest. `INTERNAL_SYNC_SECRET` debe coincidir con el del backend. `JWT_SECRET_nest` firma el JWT corto `{ sub }` que emite el BFF.
-- Backend: `DATABASE_URL` → PostgreSQL propio (nunca Neon). `INTERNAL_SYNC_SECRET` protege `/auth/sync`. `JWT_SECRET` debe coincidir con `JWT_SECRET_nest` del frontend (BFF → Nest).
+- Frontend: `DATABASE_URL` → Neon. `NEXT_PUBLIC_BACKEND_URL` → API Nest. `INTERNAL_JWT_PRIVATE_KEY` + `INTERNAL_JWT_KID` firman el JWT interno EdDSA de vida corta. `JWT_SECRET_nest` firma el JWT corto `{ sub }` que emite el BFF.
+- Backend: `DATABASE_URL` → PostgreSQL propio (nunca Neon). `INTERNAL_JWT_PUBLIC_KEYS` verifica el JWT interno que protege `/auth/sync`. `JWT_SECRET` debe coincidir con `JWT_SECRET_nest` del frontend (BFF → Nest).
 
 Si una tarea requiere datos que no están en la base esperada, primero revisa este documento:
 probablemente el cambio pertenece al otro repositorio o requiere un endpoint explícito.

@@ -7,6 +7,7 @@ import { compare } from "bcryptjs";
 import { db } from "./db/index";
 import { accounts, users } from "./db/schema";
 import { and, eq } from "drizzle-orm";
+import { createInternalAuthHeader } from "./app/lib/internal-jwt";
 
 // Adaptador Drizzle
 const adapter = DrizzleAdapter(db);
@@ -20,7 +21,6 @@ class InvalidCredentialsError extends CredentialsSignin {
 }
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
-const INTERNAL_SYNC_SECRET = process.env.INTERNAL_SYNC_SECRET;
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -42,7 +42,8 @@ async function syncUserWithBackend(
   name?: string | null,
   email?: string | null
 ) {
-  if (!BACKEND_URL || !INTERNAL_SYNC_SECRET) {
+  const internalAuth = createInternalAuthHeader("auth:sync");
+  if (!BACKEND_URL || !internalAuth) {
     return false;
   }
 
@@ -53,7 +54,7 @@ async function syncUserWithBackend(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-internal-secret": INTERNAL_SYNC_SECRET,
+        Authorization: internalAuth,
       },
       body: JSON.stringify({
         sub,

@@ -8,7 +8,7 @@ const ListOnlineUsers = () => {
   if (users.length === 0) {
     return (
       <div className="glass-card p-4 text-center" style={{ margin: "1rem auto", maxWidth: "380px", color: "var(--text-muted)" }}>
-        <p className="mb-0 small">No hay usuarios en línea</p>
+        <p className="mb-0 small">No hay usuarios en línea con consentimiento mutuo</p>
       </div>
     );
   }

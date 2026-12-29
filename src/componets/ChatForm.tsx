@@ -4,12 +4,15 @@ import React, { useState } from "react";
 
 const ChatForm = ({
   onSendMessage,
+  disabled = false,
 }: {
   onSendMessage: (message: string) => void;
+  disabled?: boolean;
 }) => {
   const [message, setMessage] = useState("");
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (disabled) return;
     if (message.trim() !== "") {
       onSendMessage(message);
       setMessage("");
@@ -22,6 +25,7 @@ const ChatForm = ({
         type="text"
         value={message}
         onChange={(e) => setMessage(e.target.value)}
+        disabled={disabled}
         className="flex-1 px-4 py-3 rounded-full border-2 focus:outline-none transition-all"
         style={{
           background: "var(--input-bg)",
@@ -29,11 +33,11 @@ const ChatForm = ({
           borderColor: "var(--input-border)",
           outline: "none"
         }}
-        placeholder="Escribe tu mensaje..."
+        placeholder={disabled ? "Conectando llamada..." : "Escribe tu mensaje..."}
       />
       <button
         type="submit"
-        disabled={!message.trim()}
+        disabled={disabled || !message.trim()}
         style={{
             background: "var(--primary-gradient)",
             color: "white",
@@ -47,7 +51,7 @@ const ChatForm = ({
             justifyContent: "center",
             boxShadow: "0 4px 14px rgba(79, 70, 229, 0.35)",
             transition: "all 0.2s ease",
-            opacity: message.trim() ? 1 : 0.5,
+            opacity: !disabled && message.trim() ? 1 : 0.5,
         }}
         onMouseEnter={(e) => {
             e.currentTarget.style.transform = "scale(1.05)"

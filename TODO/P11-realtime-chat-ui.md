@@ -14,6 +14,7 @@
   - Verificación: `npm run build` genera chunk separado; `grep` sin imports estáticos de `simple-peer` fuera de la feature.
 - [ ] T1.3 Lista de contactos/online desde endpoints de Nest (consentimiento/bloqueos), nunca desde eventos globales de conectados; estados vacíos y errores claros.
   - Verificación: test con mock; no se renderizan usuarios sin consentimiento; sin `getUsers`.
+  - Nota: implementado `ContactsManager` + proxy `/api/nestjs/chat/*` (directorio, contactos, consentimientos) y refresco de presencia al cambiar consentimiento; falta test automatizado (no hay runner configurado en frontend).
 
 ## Etapa E2 — Llamada y mensajes P2P
 

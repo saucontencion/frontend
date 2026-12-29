@@ -25,7 +25,7 @@
 - Sesión JWT de NextAuth (`session: { strategy: "jwt" }`; no hay tabla `session`)
 - Tablas: `user`, `account`, `verificationToken` (Auth.js/Drizzle)
 - Opcional: `user_preferences` (tema, idioma, notificaciones UI) — **nunca** algo que altere reglas de juego
-- Nest **no** guarda contraseñas ni expone login/register/set-password: solo `POST /auth/sync` (sub + nombre + email de contacto, con `x-internal-secret`) para crear el usuario de negocio
+- Nest **no** guarda contraseñas ni expone login/register/set-password: solo `POST /auth/sync` (sub + nombre + email de contacto, con JWT interno EdDSA (`Authorization: Bearer`)) para crear el usuario de negocio
 
 ### Navegador — Ejecución efímera
 - Render, input, estado de la partida en curso
@@ -50,7 +50,7 @@
 `src/app/api/nestjs/[...slugArr]/route.ts`
 
 1. Next valida la sesión con NextAuth → obtiene un `sub` opaco (`session.user.id` = `user.id` de Neon).
-2. Lo reenvía a Nest con credencial de servicio: JWT firmado `{ sub }` (`JWT_SECRET_nest`) o `x-internal-secret` para `/auth/sync`.
+2. Lo reenvía a Nest con credencial de servicio: JWT firmado `{ sub }` (`JWT_SECRET_nest`) para APIs de usuario, o JWT interno EdDSA (`INTERNAL_JWT_PRIVATE_KEY`, scope `auth:sync`) para `/auth/sync`.
 3. Nest confía en ese `sub` **solo si viene del BFF**, no del navegador; resuelve id interno y rol desde su BD.
 4. `sub` = ID sin email ni contraseña. Es el único dato que identifica; el alta interna envía `sub` + `name` + `email` (solo contacto). El email no viaja en el JWT del BFF ni en grants, y nunca se envía hash ni contraseña.
 

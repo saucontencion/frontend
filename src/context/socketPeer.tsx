@@ -40,74 +40,69 @@ export type OnlineUser = { socketId: string; name?: string };
 export const PeerContext = createContext<any>(null);
 
 export const ContextProvider = (props: { children: ReactNode }) => {
-  const [peer, setPeer] = useState<any>(null);
-
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[] | null>(null);
   const [peerOnData, setPeerOnData] = useState<any[]>([]);
+  const [peerConnected, setPeerConnected] = useState(false);
   const [calledEnd, setCalledEnd] = useState(true);
   const [ongoingCall, setongoingCall] = useState<any>(null);
   const peerRef = useRef<any>(null);
-  const sdpRef = useRef<any>(null);
   const socketRef = useRef<any>(null);
-  const participantesRef = useRef<any>(null);
-  const initiatorRef = useRef(false);
-  const setongoingCallRef = useRef<any>(null);
-  const isCallerRef = useRef(false);
+  const ongoingCallRef = useRef<any>(null);
   const remoteNameRef = useRef<string>("");
-  const signalTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const peerIsInitiatorRef = useRef(false);
+  const answerAppliedRef = useRef(false);
 
-  const clearSignalTimeout = useCallback(() => {
-    if (signalTimeoutRef.current) {
-      clearTimeout(signalTimeoutRef.current);
-      signalTimeoutRef.current = null;
+  const destroyPeer = useCallback(() => {
+    const current = peerRef.current;
+    peerRef.current = null;
+    peerIsInitiatorRef.current = false;
+    answerAppliedRef.current = false;
+    if (current) {
+      current.removeAllListeners?.();
+      current.destroy();
     }
+    setPeerConnected(false);
   }, []);
 
-  const inicializarPeer = useCallback((initiator: boolean) => {
+  const createPeer = useCallback((initiator: boolean) => {
+    destroyPeer();
+
     const p = new Peer({
       initiator,
       trickle: false,
       config: { iceServers: ICE_SERVERS },
     });
 
+    peerRef.current = p;
+    peerIsInitiatorRef.current = initiator;
+    answerAppliedRef.current = false;
+
     p.on('error', (err: any) => console.log('error', err));
 
     p.on('signal', (data: any) => {
-      let signalpre = JSON.stringify(data);
-      let dataSignal = signalpre.slice(0);
-      sdpRef.current = dataSignal;
-      if (socketRef.current) {
-        const data = {
-          sdp: sdpRef.current,
-          ongoingCall: { ...setongoingCallRef.current, isCaller: isCallerRef.current }
-        };
-        socketRef.current.emit('webrtcSignal', data);
-      }
+      const current = ongoingCallRef.current;
+      const socketInstance = socketRef.current;
+      if (!current || !socketInstance) return;
+      socketInstance.emit('webrtcSignal', {
+        sdp: JSON.stringify(data),
+        ongoingCall: { ...current, isCaller: initiator },
+      });
     });
 
     p.on('connect', () => {
-      if (socket) { socket.off('webrtcSignal'); }
-      p.send('whatever' + Math.random());
+      if (peerRef.current === p) {
+        setPeerConnected(true);
+      }
     });
 
     p.on('data', (data: any) => {
       setPeerOnData(prev => [...prev, { sender: remoteNameRef.current || 'Remoto', text: data.toString() }]);
     });
 
-    setPeer(p);
-    peerRef.current = p;
-  }, [peer, socket]);
-
-  const emitSignal = useCallback((initiator: boolean) => {
-    if (!peerRef.current) {
-      initiatorRef.current = initiator;
-      inicializarPeer(initiator);
-      return;
-    }
-    peerRef.current.signal(sdpRef.current);
-  }, [inicializarPeer]);
+    return p;
+  }, [destroyPeer]);
 
   const emitPData = useCallback((mensaje: string) => {
     const currentPeer = peerRef.current;
@@ -120,71 +115,83 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   }, []);
 
   const cleanupCall = useCallback(() => {
-    clearSignalTimeout();
-    const currentPeer = peerRef.current;
-    peerRef.current = null;
-    if (currentPeer) {
-      currentPeer.removeAllListeners?.();
-      currentPeer.destroy();
-    }
-    setPeer(null);
-    sdpRef.current = null;
-    participantesRef.current = null;
-    setongoingCallRef.current = null;
-    isCallerRef.current = false;
+    destroyPeer();
+    ongoingCallRef.current = null;
     remoteNameRef.current = "";
     setongoingCall(null);
     setPeerOnData([]);
-  }, [clearSignalTimeout]);
+  }, [destroyPeer]);
 
   const handleCall = useCallback((onlineUser: any) => {
     setCalledEnd(false);
-    if (!socketRef.current) return;
-    const participants = { caller: socketRef.current.id, reciver: onlineUser.socketId };
+    const socketInstance = socketRef.current;
+    if (!socketInstance) return;
+    destroyPeer();
+    const participants = { caller: socketInstance.id, reciver: onlineUser.socketId };
     remoteNameRef.current = onlineUser.name || "Remoto";
-    const call = { participants, name: remoteNameRef.current, isRinging: false, status: "calling" as const };
+    const call = {
+      participants,
+      name: remoteNameRef.current,
+      isRinging: false,
+      status: "calling" as const,
+      isCaller: true,
+    };
     setPeerOnData([]);
-    setongoingCallRef.current = call;
+    ongoingCallRef.current = call;
     setongoingCall(call);
-    socketRef.current.emit('call', participants);
-  }, []);
+    socketInstance.emit('call', participants);
+  }, [destroyPeer]);
 
   const onInComingCall = useCallback((payload: any) => {
     const participants = { caller: payload.caller, reciver: payload.reciver };
     remoteNameRef.current = payload.name || "Remoto";
-    const call = { participants, name: remoteNameRef.current, isRinging: true, status: "incoming" as const };
+    const call = {
+      participants,
+      name: remoteNameRef.current,
+      isRinging: true,
+      status: "incoming" as const,
+      isCaller: false,
+    };
     setPeerOnData([]);
-    setongoingCallRef.current = call;
+    ongoingCallRef.current = call;
     setongoingCall(call);
   }, []);
 
-  const handleJoinCall = useCallback((ongoingCall: any) => {
+  const handleJoinCall = useCallback((incomingCall: any) => {
+    const socketInstance = socketRef.current;
+    if (!socketInstance) return;
     const call = {
-      ...ongoingCall,
+      ...incomingCall,
       isRinging: false,
       status: "active" as const,
+      isCaller: false,
     };
-    setongoingCallRef.current = call;
+    ongoingCallRef.current = call;
     setongoingCall(call);
-    socketRef.current.emit('answerCall', { ...ongoingCall, ...call });
+    socketInstance.emit('answerCall', { ...incomingCall, ...call });
   }, []);
 
-  const onAnswerCall = useCallback((ongoingCall: any) => {
-    isCallerRef.current = true;
+  const onAnswerCall = useCallback((payload: any) => {
+    const current = ongoingCallRef.current;
+    if (!current) return;
+    // Evita procesar dos veces la misma answer (doble click / evento duplicado).
+    if (peerRef.current && !peerRef.current.destroyed) return;
+
     const call = {
-      ...ongoingCall,
-      name: remoteNameRef.current || ongoingCall.name,
+      ...payload,
+      name: remoteNameRef.current || payload.name,
       isRinging: false,
       status: "active" as const,
       isCaller: true,
     };
-    setongoingCallRef.current = call;
+    ongoingCallRef.current = call;
     setongoingCall(call);
-    emitSignal(true);
-  }, [emitSignal]);
+    // El llamador crea el peer initiator; su evento 'signal' emite la oferta.
+    createPeer(true);
+  }, [createPeer]);
 
   const handleHungup = useCallback(() => {
-    const current = setongoingCallRef.current;
+    const current = ongoingCallRef.current;
     const participants = current?.participants;
     const socketInstance = socketRef.current;
     if (participants && socketInstance?.connected) {
@@ -199,6 +206,64 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   const onRemoteHangup = useCallback(() => {
     cleanupCall();
   }, [cleanupCall]);
+
+  const handleIncomingSignal = useCallback((incomingSignal: any) => {
+    const current = ongoingCallRef.current;
+    if (!current || current.status !== "active") return;
+
+    const incomingParticipants = incomingSignal?.ongoingCall?.participants;
+    const currentParticipants = current.participants;
+    if (!incomingParticipants || !currentParticipants) return;
+
+    const same =
+      incomingParticipants.caller === currentParticipants.caller &&
+      incomingParticipants.reciver === currentParticipants.reciver;
+    const reverse =
+      incomingParticipants.caller === currentParticipants.reciver &&
+      incomingParticipants.reciver === currentParticipants.caller;
+    if (!same && !reverse) return;
+
+    let parsed: any;
+    try {
+      parsed =
+        typeof incomingSignal.sdp === "string"
+          ? JSON.parse(incomingSignal.sdp)
+          : incomingSignal.sdp;
+    } catch {
+      return;
+    }
+    if (!parsed?.type) return;
+
+    if (parsed.type === "offer") {
+      // Una oferta solo se aplica una vez al crear el peer receptor.
+      if (peerRef.current && !peerRef.current.destroyed) return;
+      const p = createPeer(false);
+      try {
+        p.signal(incomingSignal.sdp);
+      } catch (err) {
+        console.log('error al aplicar oferta', err);
+      }
+      return;
+    }
+
+    if (parsed.type === "answer") {
+      const p = peerRef.current;
+      if (
+        !p ||
+        p.destroyed ||
+        !peerIsInitiatorRef.current ||
+        answerAppliedRef.current
+      ) {
+        return;
+      }
+      answerAppliedRef.current = true;
+      try {
+        p.signal(incomingSignal.sdp);
+      } catch (err) {
+        console.log('error al aplicar answer', err);
+      }
+    }
+  }, [createPeer]);
 
   useEffect(() => {
     let cancelled = false;
@@ -251,7 +316,6 @@ export const ContextProvider = (props: { children: ReactNode }) => {
       console.log("DISCONNECTED");
     };
 
-    console.log("🟡 Registrando listener 'connect'");
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
     if (socket.connected) {
@@ -267,49 +331,27 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   }, [socket]);
 
   useEffect(() => {
-    if (socket && isSocketConnected) {
-      socket.on('webrtcSignal', (incomingSignal: any) => {
-        if (!setongoingCallRef.current) return;
-        sdpRef.current = incomingSignal.sdp;
-        participantesRef.current = incomingSignal.participants;
-        if (!peerRef.current) {
-          inicializarPeer(false);
-          clearSignalTimeout();
-          signalTimeoutRef.current = setTimeout(() => {
-            signalTimeoutRef.current = null;
-            const currentPeer = peerRef.current;
-            if (!currentPeer || currentPeer.destroyed) return;
-            currentPeer.signal(incomingSignal.sdp);
-          }, 1000);
-        } else if (!peerRef.current.destroyed) {
-          peerRef.current.signal(incomingSignal.sdp);
-        }
-      });
+    if (!socket || !isSocketConnected) return;
+    socket.on('webrtcSignal', handleIncomingSignal);
 
-      return () => {
-        clearSignalTimeout();
-        socket.off('webrtcSignal');
-      };
-    }
-  }, [socket, isSocketConnected, inicializarPeer, clearSignalTimeout]);
+    return () => {
+      socket.off('webrtcSignal', handleIncomingSignal);
+    };
+  }, [socket, isSocketConnected, handleIncomingSignal]);
 
   useEffect(() => {
     if (!socket || !isSocketConnected) return;
-    socket.emit('addNewUser', socketRef.current.id, isSocketConnected);
-    socket.on('getUsers', (res: any) => {
+    socket.emit('addNewUser', socket.id, isSocketConnected);
+
+    const onUsers = (res: any) => {
       setOnlineUsers(res);
-    });
+    };
+    socket.on('getUsers', onUsers);
 
     return () => {
       setOnlineUsers(null);
-      socket.off('getUsers');
+      socket.off('getUsers', onUsers);
     };
-  }, [socket, isSocketConnected]);
-
-  useEffect(() => {
-    if (socket && isSocketConnected) {
-      socket.on('call', () => { });
-    }
   }, [socket, isSocketConnected]);
 
   useEffect(() => {
@@ -345,6 +387,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     <PeerContext.Provider
       value={{
         socket,
+        peerConnected,
         peerOnData,
         onlineUsers,
         ongoingCall,

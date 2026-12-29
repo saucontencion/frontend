@@ -23,6 +23,7 @@ TODO extra de auth/chat (fuera del flujo numerado, revisar en P12/P11): `authNex
 - Marcar `- [ ]` → `- [x]` solo cuando la verificación de la tarea pase.
 - Hacer una tarea por sesión/commit; no avanzar de etapa sin cerrar su gate.
 - Next.js es dueño de la identidad (NextAuth + Drizzle + Neon, solo en servidor) y no accede a la base PostgreSQL de bienestar del backend. Consume la API vía BFF (`NEXT_PUBLIC_BACKEND_URL`); el BFF valida la sesión NextAuth y emite un JWT corto firmado para Nest (`sub`, `iss`, `aud`, `exp`; sin roles ni email en claims).
+- Llamadas internas BFF → Nest (`POST /auth/sync`): JWT asimétrico EdDSA de 30s firmado con `INTERNAL_JWT_PRIVATE_KEY` + `INTERNAL_JWT_KID` (`src/app/lib/internal-jwt.ts`); ver `docs/JWT-INTERNO-BFF.md`.
 - Juegos (P10): invitado juega efímero en el navegador sin persistencia ni scoring autoritativo; autenticado guarda vía API; claim con `Idempotency-Key` al registrarse.
 - Realtime/chat (P11): `simple-peer` y UI en carga perezosa; señalización autenticada (no `server/server.mts` sin auth); mensajes solo P2P no persistidos.
 - P12 es el detalle de `P1` T2.3/T2.4 (token BFF, aislamiento de Neon); P1 solo deja la base.

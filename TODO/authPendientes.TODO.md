@@ -15,7 +15,7 @@ El formulario de credenciales valida contra bcrypt en Nest, por lo que esas cuen
 - [x] Magic link (Resend) sobre cuenta no verificada invalida la contraseña previa en Nest antes de verificar.
 - [x] El enlace de verificación exige la contraseña del registro en `/verify-email/confirm` antes de marcar `emailVerified`.
 - [x] Confirmación de verificación con rate limit (10 intentos / 15 min por IP) y mensajes de error de vinculación/reclamación en login.
-- [x] Backend Nest: `POST /auth/clear-password` con `InternalGuard` que pone `password: null` en la cuenta existente.
+- [x] Backend Nest: `InternalGuard` protege llamadas internas del BFF con JWT EdDSA (`Authorization: Bearer`, scope `auth:sync`); ver `backend/docs/JWT-INTERNO-BFF.md`. (`POST /auth/clear-password` quedó retirado.)
 
 ## 3. Pendiente externo (Blocker producción)
 - [ ] Verificar dominio en Resend (DNS SPF/DKIM) y configurar `EMAIL_FROM` en producción.

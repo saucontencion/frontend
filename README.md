@@ -17,4 +17,9 @@ npm install
 npm run dev
 ```
 
-El backend NestJS debe estar corriendo y compartir `INTERNAL_SYNC_SECRET` y `JWT_SECRET`.
+El backend NestJS debe estar corriendo y compartir la clave pública Ed25519 (`INTERNAL_JWT_PUBLIC_KEYS`) y `JWT_SECRET`.
+El frontend firma el JWT interno con `INTERNAL_JWT_PRIVATE_KEY` + `INTERNAL_JWT_KID`. Detalle (claims, variables, rotación y verificación): [`docs/JWT-INTERNO-BFF.md`](docs/JWT-INTERNO-BFF.md).
+
+## Chat
+
+En `/chat` la sección de contactos usa el proxy BFF `/api/nestjs/chat/*` para listar usuarios, agregar contactos y gestionar consentimientos; la presencia y la señalización solo se habilitan entre pares con consentimiento mutuo y sin bloqueo. Los mensajes son P2P (SimplePeer) y no se persisten.

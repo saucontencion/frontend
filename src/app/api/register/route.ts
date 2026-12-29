@@ -6,6 +6,7 @@ import { sendEmailVerification } from "@/app/lib/email";
 import { createEmailVerificationToken } from "@/app/lib/verification-token";
 import { getGravatarUrl } from "@/app/lib/avatar";
 import { checkRateLimit, getClientIp } from "@/app/lib/rate-limit";
+import { createInternalAuthHeader } from "@/app/lib/internal-jwt";
 
 const REGISTER_IP_LIMIT = 5;
 const REGISTER_IP_WINDOW_MS = 60 * 60 * 1000; // 5 registros por hora por IP
@@ -69,8 +70,8 @@ export async function POST(req: Request) {
   }
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-  const internalSecret = process.env.INTERNAL_SYNC_SECRET;
-  if (!backendUrl || !internalSecret) {
+  const internalAuth = createInternalAuthHeader("auth:sync");
+  if (!backendUrl || !internalAuth) {
     return json({ error: "Backend no configurado" }, 500);
   }
 
@@ -102,7 +103,7 @@ export async function POST(req: Request) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-internal-secret": internalSecret,
+        Authorization: internalAuth,
       },
       body: JSON.stringify({ sub: userId, name: trimmedName }),
       cache: "no-store",

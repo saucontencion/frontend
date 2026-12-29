@@ -27,7 +27,7 @@ export default function ButtonAuth() {
   return (
     <>
     <div className=" align-items-center">
-      Not signed in usession de from "next-auth/react", data:session, status : <br />
+      Not signed in usession de from &quot;next-auth/react&quot;, data:session, status : <br />
       <button
         onClick={() => signIn()}
         className="btn btn-primary"

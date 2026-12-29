@@ -85,7 +85,7 @@ const Dashboard = () => {
                   </pre>
                 ) : (
                   <div className="text-center py-5" style={{ color: "var(--text-light)" }}>
-                    <p className="mb-0">Presiona "Obtener Gatos" para ver la respuesta del backend.</p>
+                    <p className="mb-0">Presiona &quot;Obtener Gatos&quot; para ver la respuesta del backend.</p>
                   </div>
                 )}
               </div>

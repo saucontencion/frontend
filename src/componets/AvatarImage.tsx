@@ -21,6 +21,8 @@ export default function AvatarImage({ image, initials, alt }: Props) {
   }
 
   return (
+    // Avatar remoto de proveedor OAuth (dominio arbitrario); se usa <img> a propósito.
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={image ?? undefined}
       className="custom-box"

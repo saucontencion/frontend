@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-head-element, @next/next/no-img-element -- plantilla de email HTML, no página de Next */
 import * as React from 'react';
 
 interface EmailTemplateProps {

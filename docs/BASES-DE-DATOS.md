@@ -1,60 +1,49 @@
 # Arquitectura de bases de datos (regla obligatoria)
 
-Este proyecto usa **dos bases de datos distintas** con propósitos que **no se deben mezclar**.
-No son réplicas ni una copia de la otra: cada una es dueña de un conjunto de tablas.
+Este proyecto usa **dos bases PostgreSQL distintas** con propósitos que **no se deben mezclar**.
+No son réplicas ni una copia de la otra: cada una es dueña de un conjunto de tablas y tiene su propio `DATABASE_URL`.
 
-| | Neon (PostgreSQL) | Backend NestJS (SQLite) |
+| | Identidad — Neon (frontend) | Bienestar/negocio — PostgreSQL backend (NestJS) |
 |---|---|---|
-| Motor / ORM | Neon PostgreSQL + Drizzle | SQLite + TypeORM (`backend/database.sqlite`) |
-| Configuración | `frontend/src/db/index.ts`, `src/db/schema.ts` | `backend/src/app.module.ts` |
-| Dueño | NextAuth / Auth.js | Negocio y credenciales de NestJS |
-| Propósito | Autenticación y sesiones | Usuarios con contraseña/rol y datos de negocio |
+| Motor / ORM | Neon PostgreSQL + Drizzle | PostgreSQL propio + Prisma |
+| Configuración | `frontend/src/db/index.ts`, `src/db/schema.ts`, `drizzle.config.ts` | `backend/prisma/schema.prisma`, `backend/.env` (`DATABASE_URL`) |
+| Dueño | NextAuth / Auth.js | NestJS |
+| Propósito | Identidad, autenticación y sesiones | Negocio y datos de bienestar |
 
-## Neon (PostgreSQL) — SOLO NextAuth/Auth.js
+## Frontend — Neon (PostgreSQL) + NextAuth + Drizzle
 
 Tablas actuales:
 
-- `user` → espejo del usuario para Auth.js: `id`, `name`, `email`, `emailVerified`, `image`. **No** guarda contraseña ni rol.
+- `user` → usuario para Auth.js: `id`, `name`, `email`, `emailVerified`, `image`. **No** guarda contraseña ni rol.
 - `account` → cuentas de proveedores OAuth (Google, etc.) y tokens del proveedor.
 - `session` → sesiones creadas por el adapter / flujo de credenciales.
 - `verificationToken` → tokens de un solo uso para magic link (Resend) y verificación de correo propia.
 
-La tabla `authenticator` fue eliminada porque no se usa WebAuthn.
+## Backend NestJS — PostgreSQL propio + Prisma
 
-## Backend NestJS (SQLite) — SOLO negocio y credenciales
+Modelos actuales (`prisma/schema.prisma`):
 
-Tablas actuales:
-
-- `user` → usuario de NestJS: `id`, `name`, `email`, `password` (hash bcrypt o `null`), `role`, `deletedAt`.
-  Es la fuente de verdad para validar credenciales (`POST /auth/login`) y roles (`GET /auth/role`).
-  `deletedAt` se conserva intencionalmente.
-- `cat` → datos de gatos (módulo demo `/cats`, usado por el dashboard).
-- `zookeeper` → cuidadores de gatos y relación con `user` (módulo `/zoo`).
+- `User` (`user`) → usuario de NestJS: `id`, `name`, `email`, `password` (hash bcrypt o `null`), `role`, `deletedAt`.
+- `Cat` (`cat`) → datos de gatos (módulo demo `/cats`).
+- `Zookeeper` (`zookeeper`) → cuidadores de gatos y relación con `user`.
 
 `cat`, `zookeeper`, `/zoo`, `/cats` y los roles `admin`/`zoo` se conservan intencionalmente.
 El código marcado con `TODO(limpieza)` no se usa hoy y queda pendiente de revisión/eliminación futura.
 
+> **Nota transitoria (ADR-011):** la identidad oficial vive en NextAuth + Neon. Hasta P3/P12, Nest todavía conserva el puente heredado `/auth/login`, `/auth/register`, `/auth/sync`, `/auth/set-password` y `/auth/clear-password`, que sincroniza identidad por email. No es el diseño objetivo y se retira al migrar al JWT corto emitido por el BFF.
+
 ## Reglas de oro
 
-1. **NO** crear tablas de negocio en Neon.
-2. **NO** guardar sesiones, cuentas OAuth ni tokens de Auth.js en SQLite.
-3. Drizzle apunta únicamente a Neon (`DATABASE_URL`); TypeORM apunta únicamente a SQLite (`database.sqlite`).
-4. No asumir que una base contiene los datos de la otra. Son almacenes independientes.
-5. La identidad compartida entre ambas es el **email normalizado** (`trim().toLowerCase()`), no un ID común.
-6. Ambas bases se consultan **solo desde servidor**; nunca desde el navegador.
-
-## Sincronización entre bases
-
-- `POST /api/register` (frontend): crea primero el usuario en Nest (`POST /auth/register`) y luego inserta el espejo en Neon (`user`).
-- Login con Google o magic link (Resend): Auth.js crea/actualiza el usuario en Neon y lo sincroniza con Nest mediante `POST /auth/sync` (protegido con `x-internal-secret`).
-- Reclamación de cuenta no verificada: antes de vincular/verificar se invalida la contraseña previa en Nest con `POST /auth/clear-password` (protegido con `x-internal-secret`).
-- Login por credenciales: valida email/contraseña contra Nest (`POST /auth/login`) y exige que el usuario exista y esté verificado en Neon.
-- `POST /auth/set-password`: cambia solo `password` del usuario autenticado en Nest.
+1. **NO** crear tablas de negocio/bienestar en Neon.
+2. **NO** guardar sesiones, cuentas OAuth, contraseñas de NextAuth ni tokens de Auth.js en el PostgreSQL del backend.
+3. Drizzle apunta únicamente a Neon (`DATABASE_URL` del frontend); Prisma apunta únicamente al PostgreSQL del backend (`DATABASE_URL` del backend). Son URLs distintas.
+4. No asumir que una base contiene los datos de la otra. Sin joins ni FKs entre bases; en el esquema Florece Nest identifica al usuario por `user_subject` opaco.
+5. Ambas bases se consultan **solo desde servidor**; nunca desde el navegador.
 
 ## Variables y secretos
 
-- Frontend: `DATABASE_URL` → Neon. `NEXT_PUBLIC_BACKEND_URL` → API Nest. `INTERNAL_SYNC_SECRET` debe coincidir con el del backend.
-- Backend: SQLite embebido (`database.sqlite`), sin URL de Neon. `INTERNAL_SYNC_SECRET` protege `/auth/sync` y `/auth/clear-password`. `JWT_SECRET` debe coincidir con `JWT_SECRET_nest` del frontend.
+- Frontend: `DATABASE_URL` → Neon. `NEXT_PUBLIC_BACKEND_URL` → API Nest. `INTERNAL_SYNC_SECRET` debe coincidir con el del backend. `JWT_SECRET_nest` (puente heredado).
+- Backend: `DATABASE_URL` → PostgreSQL propio (nunca Neon). `INTERNAL_SYNC_SECRET` protege `/auth/sync` y `/auth/clear-password`. `JWT_SECRET` debe coincidir con `JWT_SECRET_nest` del frontend (puente heredado).
 
 Si una tarea requiere datos que no están en la base esperada, primero revisa este documento:
-probablemente el cambio pertenece al otro repositorio o requiere un endpoint de sincronización explícito.
+probablemente el cambio pertenece al otro repositorio o requiere un endpoint explícito.

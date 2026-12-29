@@ -5,7 +5,7 @@ Frontend Next.js con autenticación (credenciales, Google y Resend/magic link) c
 ## Bases de datos (regla obligatoria)
 
 Este repo usa **Neon/PostgreSQL solo para NextAuth/Auth.js** (`user`, `account`, `session`, `verificationToken`).
-La base de negocio y credenciales (`user` con password/rol, `cat`, `zookeeper`) vive en **SQLite del backend NestJS**.
+La base de negocio del backend (NestJS) vive en su **PostgreSQL propio con Prisma** (`user` con password/rol heredado, `cat`, `zookeeper`); es otra base con otro `DATABASE_URL`.
 
 No mezclar tablas ni apuntar un ORM a la base equivocada. Ver [`docs/BASES-DE-DATOS.md`](docs/BASES-DE-DATOS.md).
 

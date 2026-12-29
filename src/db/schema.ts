@@ -1,5 +1,5 @@
 // SOLO tablas de Auth.js/NextAuth en Neon (PostgreSQL).
-// No agregar tablas de negocio aquí: el negocio vive en NestJS/SQLite.
+// No agregar tablas de negocio aquí: el negocio vive en el PostgreSQL propio de NestJS (Prisma).
 // Ver docs/BASES-DE-DATOS.md.
 import {
   timestamp,

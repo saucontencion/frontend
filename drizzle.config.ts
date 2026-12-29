@@ -4,7 +4,7 @@ export default defineConfig({
   out: './drizzle',
   schema: './src/db/schema.ts',
   dialect: 'postgresql',
-  tablesFilter: ["user", "account", "session", "verificationToken"],
+  tablesFilter: ["user", "account", "verificationToken"],
   dbCredentials: {
     url: process.env.DATABASE_URL!,
   },

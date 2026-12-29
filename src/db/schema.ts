@@ -20,6 +20,8 @@ export const users = pgTable("user", {
   email: text("email").unique(),
   emailVerified: timestamp("emailVerified", { mode: "date" }),
   image: text("image"),
+  // Credencial de acceso (identidad, no negocio). Nest nunca ve el hash.
+  passwordHash: text("passwordHash"),
 })
  
 export const accounts = pgTable(
@@ -48,14 +50,7 @@ export const accounts = pgTable(
   ]
 )
  
-export const sessions = pgTable("session", {
-  sessionToken: text("sessionToken").primaryKey(),
-  userId: text("userId")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  expires: timestamp("expires", { mode: "date" }).notNull(),
-})
- 
+// Las sesiones son JWT (strategy: "jwt" en auth.ts); no hay tabla "session".
 export const verificationTokens = pgTable(
   "verificationToken",
   {

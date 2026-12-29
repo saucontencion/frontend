@@ -1,8 +1,8 @@
 import { auth } from "@/auth";
-import { sign } from "jsonwebtoken";
-
-const JWT_SECRET = process.env.JWT_SECRET_nest;
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
+import { hash } from "bcryptjs";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 
 function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), {
@@ -12,10 +12,6 @@ function json(body: unknown, status: number) {
 }
 
 export async function POST(req: Request) {
-  if (!JWT_SECRET || !BACKEND_URL) {
-    return json({ error: "Configuración de autenticación incompleta" }, 500);
-  }
-
   const session = await auth();
   const sub = session?.user?.id;
 
@@ -38,22 +34,21 @@ export async function POST(req: Request) {
     return json({ error: "La contraseña no puede superar 72 caracteres" }, 400);
   }
 
+  // La credencial vive solo en Neon (identidad); Nest no participa.
   try {
-    // Solo cruza el sub opaco; Nest resuelve el usuario desde su BD.
-    const token = sign({ sub }, JWT_SECRET, { expiresIn: "1m" });
-    const res = await fetch(`${BACKEND_URL}/auth/set-password`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ password }),
-      cache: "no-store",
-    });
+    const passwordHash = await hash(password, 10);
+    const updated = await db
+      .update(users)
+      .set({ passwordHash })
+      .where(eq(users.id, sub))
+      .returning({ id: users.id });
 
-    const data = await res.json().catch(() => null);
-    return json(data ?? (res.ok ? { ok: true } : { error: "No se pudo actualizar la contraseña" }), res.status);
+    if (updated.length === 0) {
+      return json({ error: "Unauthorized" }, 401);
+    }
+
+    return json({ ok: true }, 200);
   } catch {
-    return json({ error: "No se pudo conectar con el backend" }, 503);
+    return json({ error: "No se pudo actualizar la contraseña" }, 500);
   }
 }

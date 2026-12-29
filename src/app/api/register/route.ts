@@ -1,6 +1,7 @@
 import { db } from "@/db/index";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { hash } from "bcryptjs";
 import { sendEmailVerification } from "@/app/lib/email";
 import { createEmailVerificationToken } from "@/app/lib/verification-token";
 import { getGravatarUrl } from "@/app/lib/avatar";
@@ -68,36 +69,55 @@ export async function POST(req: Request) {
   }
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-  if (!backendUrl) {
+  const internalSecret = process.env.INTERNAL_SYNC_SECRET;
+  if (!backendUrl || !internalSecret) {
     return json({ error: "Backend no configurado" }, 500);
   }
+
+  // Identidad (email + hash de contraseña) vive solo en Neon.
+  const passwordHash = await hash(password, 10);
 
   // El id de identidad (sub) nace en Neon y es el único dato que cruza a Nest.
   const userId = crypto.randomUUID();
 
+  try {
+    await db.insert(users).values({
+      id: userId,
+      email: normalizedEmail,
+      name: trimmedName,
+      image: getGravatarUrl(normalizedEmail),
+      passwordHash,
+    });
+  } catch {
+    return json(
+      { error: "Ya existe una cuenta con este correo. Inicia sesión o usa Google." },
+      409
+    );
+  }
+
+  // Nest solo recibe sub + nombre para crear el usuario de negocio.
   let res: Response;
   try {
-    res = await fetch(`${backendUrl}/auth/register`, {
+    res = await fetch(`${backendUrl}/auth/sync`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sub: userId,
-        name: trimmedName,
-        email: normalizedEmail,
-        password,
-      }),
+      headers: {
+        "Content-Type": "application/json",
+        "x-internal-secret": internalSecret,
+      },
+      body: JSON.stringify({ sub: userId, name: trimmedName }),
       cache: "no-store",
     });
   } catch {
+    await db.delete(users).where(eq(users.id, userId)).catch(() => {});
     return json({ error: "No se pudo conectar con el backend" }, 503);
   }
 
-  const data = (await res.json().catch(() => null)) as {
-    message?: string | string[];
-    error?: string;
-  } | null;
-
   if (!res.ok) {
+    await db.delete(users).where(eq(users.id, userId)).catch(() => {});
+    const data = (await res.json().catch(() => null)) as {
+      message?: string | string[];
+      error?: string;
+    } | null;
     const rawMessage = data?.message ?? data?.error;
     const message = Array.isArray(rawMessage)
       ? rawMessage.join(", ")
@@ -105,23 +125,6 @@ export async function POST(req: Request) {
         ? rawMessage
         : "No se pudo completar el registro";
     return json({ error: message }, res.status);
-  }
-
-  try {
-    await db
-      .insert(users)
-      .values({
-        id: userId,
-        email: normalizedEmail,
-        name: trimmedName,
-        image: getGravatarUrl(normalizedEmail),
-      })
-      .onConflictDoNothing();
-  } catch {
-    return json(
-      { error: "Usuario creado en el backend, pero falló la sincronización" },
-      500
-    );
   }
 
   // Enviar correo de verificación (no bloquea el registro si falla el envío)

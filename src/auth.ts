@@ -2,18 +2,14 @@ import NextAuth, { CredentialsSignin } from "next-auth";
 import Google from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend";
-import { encode as defaultEncode } from "next-auth/jwt";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
+import { compare } from "bcryptjs";
 import { db } from "./db/index";
 import { accounts, users } from "./db/schema";
 import { and, eq } from "drizzle-orm";
 
 // Adaptador Drizzle
 const adapter = DrizzleAdapter(db);
-
-class UserNotFoundError extends CredentialsSignin {
-  code = "usuario_no_existe";
-}
 
 class EmailNotVerifiedError extends CredentialsSignin {
   code = "email_no_verificado";
@@ -61,22 +57,14 @@ async function syncUserWithBackend(sub: string, name?: string | null) {
   }
 }
 
-async function clearBackendPassword(sub: string) {
-  if (!BACKEND_URL || !INTERNAL_SYNC_SECRET) {
-    return false;
-  }
-
+// La credencial vive solo en Neon (identidad); Nest no conoce contraseñas.
+async function clearPassword(userId: string) {
   try {
-    const res = await fetch(`${BACKEND_URL}/auth/clear-password`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-internal-secret": INTERNAL_SYNC_SECRET,
-      },
-      body: JSON.stringify({ sub }),
-      cache: "no-store",
-    });
-    return res.ok;
+    await db
+      .update(users)
+      .set({ passwordHash: null })
+      .where(eq(users.id, userId));
+    return true;
   } catch {
     return false;
   }
@@ -143,6 +131,7 @@ async function linkOAuthAccount(
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter,
+  session: { strategy: "jwt" },
   providers: [
     Resend({ from: "Acme <onboarding@resend.dev>" }),
     Google({}),
@@ -160,44 +149,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const password =
           typeof credentials?.password === "string" ? credentials.password : "";
 
-        if (!email || !password || !BACKEND_URL) {
+        if (!email || !password) {
           throw new InvalidCredentialsError();
         }
 
-        let loginRes: Response;
-        try {
-          loginRes = await fetch(`${BACKEND_URL}/auth/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password }),
-            cache: "no-store",
-          });
-        } catch {
+        // Credenciales 100% en Neon: NextAuth valida el hash, Nest no participa.
+        const user = await getUserByEmail(email);
+
+        if (!user || !user.passwordHash) {
           throw new InvalidCredentialsError();
         }
 
-        if (!loginRes.ok) {
+        if (!(await compare(password, user.passwordHash))) {
           throw new InvalidCredentialsError();
-        }
-
-        const backendUser = (await loginRes.json().catch(() => null)) as {
-          id?: number;
-          name?: string;
-          email?: string;
-        } | null;
-
-        if (!backendUser?.email) {
-          throw new InvalidCredentialsError();
-        }
-
-        const normalizedEmail = normalizeEmail(backendUser.email);
-        // La fila en Neon solo se crea vía /register o adapter (Google/Resend).
-        // Credentials no escribe en la base: requiere un usuario ya sincronizado
-        // porque la sesión en Neon depende de la FK userId -> user.id.
-        const user = await getUserByEmail(normalizedEmail);
-
-        if (!user) {
-          throw new UserNotFoundError();
         }
 
         if (!user.emailVerified) {
@@ -249,7 +213,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             if (!existing.emailVerified) {
               // Google demuestra la propiedad del correo: invalida la
               // contraseña de un posible pre-registro antes de vincular.
-              const cleared = await clearBackendPassword(existing.id);
+              const cleared = await clearPassword(existing.id);
               if (!cleared) {
                 return "/login?error=reclamacion_fallida";
               }
@@ -277,7 +241,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           } else if (!existing.emailVerified) {
             // Cuenta legada vinculada a Google sin verificar: invalida
             // cualquier contraseña preexistente antes de verificarla.
-            const cleared = await clearBackendPassword(existing.id);
+            const cleared = await clearPassword(existing.id);
             if (!cleared) {
               return "/login?error=reclamacion_fallida";
             }
@@ -292,7 +256,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (existing && !existing.emailVerified) {
           // El magic link demuestra la propiedad del correo: invalida la
           // contraseña de un posible pre-registro antes de verificar.
-          const cleared = await clearBackendPassword(existing.id);
+          const cleared = await clearPassword(existing.id);
           if (!cleared) {
             return "/login?error=reclamacion_fallida";
           }
@@ -308,11 +272,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
       return session;
     },
-    async jwt({ token, user, account, profile }) {
-      if (account?.provider === "credentials") {
-        token.credentials = true;
-      }
-
+    async jwt({ token, account, profile }) {
       if (account?.provider === "google") {
         const picture =
           typeof profile?.picture === "string" ? profile.picture : null;
@@ -338,30 +298,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           })
           .where(eq(users.email, normalizeEmail(user.email)));
       }
-    },
-  },
-  jwt: {
-    encode: async function (params) {
-      if (params.token?.credentials) {
-        const sessionToken = crypto.randomUUID();
-
-        if (!params.token.sub) {
-          throw new Error("No user ID found in token");
-        }
-
-        const createdSession = await adapter?.createSession?.({
-          sessionToken: sessionToken,
-          userId: params.token.sub,
-          expires: new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 día
-        });
-
-        if (!createdSession) {
-          throw new Error("Failed to create session");
-        }
-
-        return sessionToken;
-      }
-      return defaultEncode(params);
     },
   },
 });

@@ -15,6 +15,13 @@
       "when": 1798499383745,
       "tag": "0001_true_mojo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798545287103,
+      "tag": "0002_password_hash_jwt_sessions",
+      "breakpoints": true
     }
   ]
 }

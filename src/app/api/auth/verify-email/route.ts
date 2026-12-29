@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, gt, sql } from "drizzle-orm";
+import { compare } from "bcryptjs";
 import { db } from "@/db";
 import { users, verificationTokens } from "@/db/schema";
 import { hashVerificationToken } from "@/app/lib/verification-token";
@@ -112,11 +113,6 @@ export async function POST(req: NextRequest) {
     return json({ error: "Datos inválidos" }, 400);
   }
 
-  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-  if (!backendUrl) {
-    return json({ error: "Backend no configurado" }, 500);
-  }
-
   try {
     const tokenHash = hashVerificationToken(token);
     const [record] = await db
@@ -135,7 +131,10 @@ export async function POST(req: NextRequest) {
     }
 
     const [user] = await db
-      .select({ emailVerified: users.emailVerified })
+      .select({
+        emailVerified: users.emailVerified,
+        passwordHash: users.passwordHash,
+      })
       .from(users)
       .where(eq(users.email, record.identifier))
       .limit(1);
@@ -156,19 +155,8 @@ export async function POST(req: NextRequest) {
       return json({ ok: true }, 200);
     }
 
-    let loginRes: Response;
-    try {
-      loginRes = await fetch(`${backendUrl}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: record.identifier, password }),
-        cache: "no-store",
-      });
-    } catch {
-      return json({ error: "No se pudo conectar con el backend" }, 503);
-    }
-
-    if (!loginRes.ok) {
+    // La contraseña se valida contra el hash de Neon (identidad), no contra Nest.
+    if (!user.passwordHash || !(await compare(password, user.passwordHash))) {
       return json({ error: "La contraseña no es correcta." }, 400);
     }
 

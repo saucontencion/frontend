@@ -8,42 +8,46 @@ No son réplicas ni una copia de la otra: cada una es dueña de un conjunto de t
 | Motor / ORM | Neon PostgreSQL + Drizzle | PostgreSQL propio + Prisma |
 | Configuración | `frontend/src/db/index.ts`, `src/db/schema.ts`, `drizzle.config.ts` | `backend/prisma/schema.prisma`, `backend/.env` (`DATABASE_URL`) |
 | Dueño | NextAuth / Auth.js | NestJS |
-| Propósito | Identidad, autenticación y sesiones | Negocio y datos de bienestar |
+| Propósito | Identidad, autenticación y sesión (JWT) | Negocio y datos de bienestar |
 
 ## Frontend — Neon (PostgreSQL) + NextAuth + Drizzle
 
 Tablas actuales:
 
-- `user` → usuario para Auth.js: `id`, `name`, `email`, `emailVerified`, `image`. **No** guarda contraseña ni rol.
+- `user` → usuario para Auth.js: `id`, `name`, `email`, `emailVerified`, `image`, `passwordHash` (bcrypt, `null` si solo usa Google/Resend). **No** guarda rol ni datos de negocio.
 - `account` → cuentas de proveedores OAuth (Google, etc.) y tokens del proveedor.
-- `session` → sesiones creadas por el adapter / flujo de credenciales.
 - `verificationToken` → tokens de un solo uso para magic link (Resend) y verificación de correo propia.
+
+No hay tabla `session`: la sesión es JWT (`session: { strategy: "jwt" }`).
+El hash de contraseña se valida solo en Next (CredentialsProvider); Nest nunca lo recibe.
 
 ## Backend NestJS — PostgreSQL propio + Prisma
 
 Modelos actuales (`prisma/schema.prisma`):
 
-- `User` (`user`) → usuario de NestJS: `id`, `name`, `email`, `password` (hash bcrypt o `null`), `role`, `deletedAt`.
+- `User` (`user`) → usuario de NestJS: `id`, `authSub` (sub opaco de Neon), `name`, `email` (opcional, solo contacto), `role`, `deletedAt`. **No** guarda contraseña.
 - `Cat` (`cat`) → datos de gatos (módulo demo `/cats`).
 - `Zookeeper` (`zookeeper`) → cuidadores de gatos y relación con `user`.
 
 `cat`, `zookeeper`, `/zoo`, `/cats` y los roles `admin`/`zoo` se conservan intencionalmente.
 El código marcado con `TODO(limpieza)` no se usa hoy y queda pendiente de revisión/eliminación futura.
 
-> **Nota transitoria (ADR-011):** la identidad oficial vive en NextAuth + Neon. Hasta P3/P12, Nest todavía conserva el puente heredado `/auth/login`, `/auth/register`, `/auth/sync`, `/auth/set-password` y `/auth/clear-password`, que sincroniza identidad por email. No es el diseño objetivo y se retira al migrar al JWT corto emitido por el BFF.
+> **Frontera de identidad:** vive en NextAuth + Neon (email, contraseña, verificación, sesión).
+> Nest solo expone `POST /auth/sync` (sub + nombre, protegido con `x-internal-secret`) y `GET /auth/role`.
+> No existen `/auth/login`, `/auth/register`, `/auth/set-password` ni `/auth/clear-password` en Nest.
 
 ## Reglas de oro
 
 1. **NO** crear tablas de negocio/bienestar en Neon.
 2. **NO** guardar sesiones, cuentas OAuth, contraseñas de NextAuth ni tokens de Auth.js en el PostgreSQL del backend.
 3. Drizzle apunta únicamente a Neon (`DATABASE_URL` del frontend); Prisma apunta únicamente al PostgreSQL del backend (`DATABASE_URL` del backend). Son URLs distintas.
-4. No asumir que una base contiene los datos de la otra. Sin joins ni FKs entre bases; en el esquema Florece Nest identifica al usuario por `user_subject` opaco.
+4. No asumir que una base contiene los datos de la otra. Sin joins ni FKs entre bases; Nest identifica al usuario por `authSub` opaco.
 5. Ambas bases se consultan **solo desde servidor**; nunca desde el navegador.
 
 ## Variables y secretos
 
-- Frontend: `DATABASE_URL` → Neon. `NEXT_PUBLIC_BACKEND_URL` → API Nest. `INTERNAL_SYNC_SECRET` debe coincidir con el del backend. `JWT_SECRET_nest` (puente heredado).
-- Backend: `DATABASE_URL` → PostgreSQL propio (nunca Neon). `INTERNAL_SYNC_SECRET` protege `/auth/sync` y `/auth/clear-password`. `JWT_SECRET` debe coincidir con `JWT_SECRET_nest` del frontend (puente heredado).
+- Frontend: `DATABASE_URL` → Neon. `NEXT_PUBLIC_BACKEND_URL` → API Nest. `INTERNAL_SYNC_SECRET` debe coincidir con el del backend. `JWT_SECRET_nest` firma el JWT corto `{ sub }` que emite el BFF.
+- Backend: `DATABASE_URL` → PostgreSQL propio (nunca Neon). `INTERNAL_SYNC_SECRET` protege `/auth/sync`. `JWT_SECRET` debe coincidir con `JWT_SECRET_nest` del frontend (BFF → Nest).
 
 Si una tarea requiere datos que no están en la base esperada, primero revisa este documento:
 probablemente el cambio pertenece al otro repositorio o requiere un endpoint explícito.

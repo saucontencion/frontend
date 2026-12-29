@@ -28,6 +28,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   const initiatorRef = useRef(false);
   const setongoingCallRef = useRef<any>(null);
   const isCallerRef = useRef(false);
+  const remoteNameRef = useRef<string>("");
 
   const inicializarPeer = useCallback((initiator: boolean) => {
     const p = new Peer({ initiator, trickle: false });
@@ -57,7 +58,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
 
     p.on('data', (data: any) => {
       console.log('data: ' + data);
-      setPeerOnData(prev => [...prev, { sender: 'remote', text: data.toString() }]);
+      setPeerOnData(prev => [...prev, { sender: remoteNameRef.current || 'Remoto', text: data.toString() }]);
     });
 
     setPeer(p);
@@ -74,11 +75,12 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   }, [inicializarPeer]);
 
   const emitPData = useCallback((mensaje: string) => {
-    if (!peerRef.current) {
-      console.log('no hay peer activo, inicia una llamada primero');
+    const currentPeer = peerRef.current;
+    if (!currentPeer || currentPeer.destroyed || !currentPeer.connected) {
+      console.log('no hay peer conectado, inicia una llamada primero');
       return;
     }
-    peerRef.current.send(mensaje);
+    currentPeer.send(mensaje);
     setPeerOnData(prev => [...prev, { sender: 'yo', text: mensaje }]);
   }, []);
 
@@ -94,21 +96,28 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     participantesRef.current = null;
     setongoingCallRef.current = null;
     isCallerRef.current = false;
+    remoteNameRef.current = "";
     setongoingCall(null);
+    setPeerOnData([]);
   }, []);
 
   const handleCall = useCallback((onlineUser: any) => {
     setCalledEnd(false);
     if (!socketRef.current) return;
     const participants = { caller: socketRef.current.id, reciver: onlineUser.socketId };
-    const call = { participants, isRinging: false, status: "calling" as const };
+    remoteNameRef.current = onlineUser.name || "Remoto";
+    const call = { participants, name: remoteNameRef.current, isRinging: false, status: "calling" as const };
+    setPeerOnData([]);
     setongoingCallRef.current = call;
     setongoingCall(call);
     socketRef.current.emit('call', participants);
   }, []);
 
-  const onInComingCall = useCallback((participants: any) => {
-    const call = { participants, isRinging: true, status: "incoming" as const };
+  const onInComingCall = useCallback((payload: any) => {
+    const participants = { caller: payload.caller, reciver: payload.reciver };
+    remoteNameRef.current = payload.name || "Remoto";
+    const call = { participants, name: remoteNameRef.current, isRinging: true, status: "incoming" as const };
+    setPeerOnData([]);
     setongoingCallRef.current = call;
     setongoingCall(call);
   }, []);
@@ -128,6 +137,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     isCallerRef.current = true;
     const call = {
       ...ongoingCall,
+      name: remoteNameRef.current || ongoingCall.name,
       isRinging: false,
       status: "active" as const,
       isCaller: true,

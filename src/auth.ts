@@ -1,5 +1,4 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
-import Google from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
@@ -8,6 +7,7 @@ import { db } from "./db/index";
 import { accounts, users } from "./db/schema";
 import { and, eq } from "drizzle-orm";
 import { createInternalAuthHeader } from "./app/lib/internal-jwt";
+import authConfig from "./auth.config";
 
 // Adaptador Drizzle
 const adapter = DrizzleAdapter(db);
@@ -142,11 +142,11 @@ async function linkOAuthAccount(
 }
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  ...authConfig,
   adapter,
-  session: { strategy: "jwt" },
   providers: [
+    ...authConfig.providers,
     Resend({ from: "Acme <onboarding@resend.dev>" }),
-    Google({}),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
@@ -184,9 +184,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
-  pages: {
-    signIn: "/login",
-  },
   callbacks: {
     async signIn({ user, account, profile }) {
       if (!account?.provider || account.provider === "credentials") {

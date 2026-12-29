@@ -29,6 +29,14 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   const setongoingCallRef = useRef<any>(null);
   const isCallerRef = useRef(false);
   const remoteNameRef = useRef<string>("");
+  const signalTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearSignalTimeout = useCallback(() => {
+    if (signalTimeoutRef.current) {
+      clearTimeout(signalTimeoutRef.current);
+      signalTimeoutRef.current = null;
+    }
+  }, []);
 
   const inicializarPeer = useCallback((initiator: boolean) => {
     const p = new Peer({ initiator, trickle: false });
@@ -36,12 +44,10 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     p.on('error', (err: any) => console.log('error', err));
 
     p.on('signal', (data: any) => {
-      console.log('SIGNAL', JSON.stringify(data));
       let signalpre = JSON.stringify(data);
       let dataSignal = signalpre.slice(0);
       sdpRef.current = dataSignal;
       if (socketRef.current) {
-        console.log('emitiendo webrtcsignal');
         const data = {
           sdp: sdpRef.current,
           ongoingCall: { ...setongoingCallRef.current, isCaller: isCallerRef }
@@ -51,13 +57,11 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     });
 
     p.on('connect', () => {
-      console.log('Peer CONNECT,se desactivara la escucha de socket webrtc');
       if (socket) { socket.off('webrtcSignal'); }
       p.send('whatever' + Math.random());
     });
 
     p.on('data', (data: any) => {
-      console.log('data: ' + data);
       setPeerOnData(prev => [...prev, { sender: remoteNameRef.current || 'Remoto', text: data.toString() }]);
     });
 
@@ -85,6 +89,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   }, []);
 
   const cleanupCall = useCallback(() => {
+    clearSignalTimeout();
     const currentPeer = peerRef.current;
     peerRef.current = null;
     if (currentPeer) {
@@ -99,7 +104,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     remoteNameRef.current = "";
     setongoingCall(null);
     setPeerOnData([]);
-  }, []);
+  }, [clearSignalTimeout]);
 
   const handleCall = useCallback((onlineUser: any) => {
     setCalledEnd(false);
@@ -180,7 +185,6 @@ export const ContextProvider = (props: { children: ReactNode }) => {
         // otro efecto ya inicializó la conexión mientras se pedía el token.
         if (cancelled || socketRef.current) return;
         const socketInstance = io(SOCKET_URL, { auth: { token } });
-        console.log('seteando socket', socketInstance);
 
         socketRef.current = socketInstance;
         createdSocket = socketInstance;
@@ -232,30 +236,31 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   }, [socket]);
 
   useEffect(() => {
-    console.log('se activo handle incoming');
-
     if (socket && isSocketConnected) {
       socket.on('webrtcSignal', (incomingSignal: any) => {
-        console.log('Received WebRTC signal', incomingSignal);
         if (!setongoingCallRef.current) return;
         sdpRef.current = incomingSignal.sdp;
         participantesRef.current = incomingSignal.participants;
         if (!peerRef.current) {
-          console.log('en el useeffect peerref no existe', peerRef.current);
           inicializarPeer(false);
-          setTimeout(() => {
-            peerRef.current.signal(incomingSignal.sdp);
+          clearSignalTimeout();
+          signalTimeoutRef.current = setTimeout(() => {
+            signalTimeoutRef.current = null;
+            const currentPeer = peerRef.current;
+            if (!currentPeer || currentPeer.destroyed) return;
+            currentPeer.signal(incomingSignal.sdp);
           }, 1000);
-        } else {
+        } else if (!peerRef.current.destroyed) {
           peerRef.current.signal(incomingSignal.sdp);
         }
       });
 
       return () => {
+        clearSignalTimeout();
         socket.off('webrtcSignal');
       };
     }
-  }, [socket, isSocketConnected, inicializarPeer]);
+  }, [socket, isSocketConnected, inicializarPeer, clearSignalTimeout]);
 
   useEffect(() => {
     if (!socket || !isSocketConnected) return;

@@ -3,6 +3,11 @@ import { useCallback, useContext, useEffect, useState, useRef, createContext, Re
 import Peer from 'simple-peer';
 import { io, Socket } from "socket.io-client";
 
+// El signaling vive en Nest; el cliente obtiene un JWT { sub } efímero del BFF.
+const SOCKET_URL =
+  process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/api\/v1\/?$/, "") ||
+  undefined;
+
 export type OnlineUser = { socketId: string; name?: string };
 
 export const PeerContext = createContext<any>(null);
@@ -110,11 +115,21 @@ export const ContextProvider = (props: { children: ReactNode }) => {
 
   useEffect(() => {
     const initializeSocket = async () => {
-      const socketInstance = io();
-      console.log('seteando socket', socketInstance);
+      try {
+        const res = await fetch("/api/chat/token", { cache: "no-store" });
+        if (!res.ok) {
+          console.log("sin sesión: no se conecta al signaling");
+          return;
+        }
+        const { token } = await res.json();
+        const socketInstance = io(SOCKET_URL, { auth: { token } });
+        console.log('seteando socket', socketInstance);
 
-      socketRef.current = socketInstance;
-      setSocket(socketInstance);
+        socketRef.current = socketInstance;
+        setSocket(socketInstance);
+      } catch (err) {
+        console.error("no se pudo obtener token de signaling", err);
+      }
     };
 
     if (!socketRef.current) {

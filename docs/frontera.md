@@ -137,9 +137,10 @@ Neon = cero participación
 
 Regla: **si es efímero y de baja latencia → gateway WS separado; si es verdad → Postgres; si es video grupal → SFU.** Todo fuera de Neon.
 
+**Estado del signaling 1:1 (resuelto):** `call`, `answerCall`, `webrtcSignal` y presencia viven en el gateway WS de Nest (`backend/src/chat/chat.gateway.ts`). El navegador obtiene un JWT efímero `{ sub }` del BFF (`GET /api/chat/token`, exige sesión NextAuth) y lo envía en el handshake; Nest verifica el JWT y resuelve usuario/rol por `authSub` (rechaza sin token o si el sub no está vinculado). Los eventos solo se enrutan entre los participantes autenticados de la llamada. Se eliminó `frontend/server/server.mts`.
+
 ## Fronteras rotas conocidas (pendientes)
 
-- **Signaling de chat sin autenticación en Next** (`server/server.mts`): una función de backend (autorizar conexiones) viviendo en el frontend. → Moverlo a Nest o protegerlo con la sesión.
 - **`GET /auth/profile` demo (`zooup`)**: muta el rol a `zoo` y no se usa desde el frontend. → Eliminar.
 - **CRUD `/users` sin autenticación**: sin uso desde el frontend. → Proteger o eliminar.
 

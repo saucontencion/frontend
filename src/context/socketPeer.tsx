@@ -1,7 +1,16 @@
 "use client";
 import { useCallback, useContext, useEffect, useState, useRef, createContext, ReactNode } from "react";
-import Peer, { Instance as PeerInstance, SignalData, SimplePeerData } from 'simple-peer';
+import type { Instance as PeerInstance, SignalData, SimplePeerData } from 'simple-peer';
 import { io, Socket } from "socket.io-client";
+
+const getSignalType = (rawSdp: unknown): string | null => {
+  try {
+    const parsed = typeof rawSdp === "string" ? JSON.parse(rawSdp) : rawSdp;
+    return (parsed as { type?: string })?.type ?? null;
+  } catch {
+    return null;
+  }
+};
 
 // El signaling vive en Nest; el cliente obtiene un JWT { sub } efímero del BFF.
 const SOCKET_URL =
@@ -60,6 +69,7 @@ export type PeerContextValue = {
   handleCall: (u: OnlineUser) => void;
   handleJoinCall: (c: OngoingCall) => void;
   handleHungup: () => void;
+  peerLoadError: string | null;
 };
 
 type IncomingCallPayload = {
@@ -88,14 +98,21 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   const [peerConnected, setPeerConnected] = useState(false);
   const [calledEnd, setCalledEnd] = useState(true);
   const [ongoingCall, setongoingCall] = useState<OngoingCall | null>(null);
+  const [peerLoadError, setPeerLoadError] = useState<string | null>(null);
   const peerRef = useRef<PeerInstance | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const ongoingCallRef = useRef<OngoingCall | null>(null);
   const remoteNameRef = useRef<string>("");
   const peerIsInitiatorRef = useRef(false);
   const answerAppliedRef = useRef(false);
+  const creatingPeerRef = useRef(false);
+  const generationRef = useRef(0);
+  const pendingSignalsRef = useRef<unknown[]>([]);
 
   const destroyPeer = useCallback(() => {
+    generationRef.current += 1;
+    creatingPeerRef.current = false;
+    pendingSignalsRef.current = [];
     const current = peerRef.current;
     peerRef.current = null;
     peerIsInitiatorRef.current = false;
@@ -105,44 +122,95 @@ export const ContextProvider = (props: { children: ReactNode }) => {
       current.destroy();
     }
     setPeerConnected(false);
+    setPeerLoadError(null);
   }, []);
 
-  const createPeer = useCallback((initiator: boolean) => {
+  const createPeer = useCallback(async (
+    initiator: boolean,
+    initialSignal?: unknown,
+  ): Promise<PeerInstance | null> => {
+    if (creatingPeerRef.current) return null;
+
     destroyPeer();
+    const generation = generationRef.current;
+    const callAtStart = ongoingCallRef.current;
+    creatingPeerRef.current = true;
 
-    const p = new Peer({
-      initiator,
-      trickle: false,
-      config: { iceServers: ICE_SERVERS },
-    });
-
-    peerRef.current = p;
-    peerIsInitiatorRef.current = initiator;
-    answerAppliedRef.current = false;
-
-    p.on('error', (err: Error) => console.log('error', err));
-
-    p.on('signal', (data: SignalData) => {
-      const current = ongoingCallRef.current;
-      const socketInstance = socketRef.current;
-      if (!current || !socketInstance) return;
-      socketInstance.emit('webrtcSignal', {
-        sdp: JSON.stringify(data),
-        ongoingCall: { ...current, isCaller: initiator },
-      });
-    });
-
-    p.on('connect', () => {
-      if (peerRef.current === p) {
-        setPeerConnected(true);
+    try {
+      const { default: Peer } = await import("simple-peer");
+      if (
+        generation !== generationRef.current ||
+        !callAtStart ||
+        ongoingCallRef.current !== callAtStart
+      ) {
+        return null;
       }
-    });
 
-    p.on('data', (data: SimplePeerData) => {
-      setPeerOnData(prev => [...prev, { sender: remoteNameRef.current || 'Remoto', text: data.toString() }]);
-    });
+      const p = new Peer({
+        initiator,
+        trickle: false,
+        config: { iceServers: ICE_SERVERS },
+      });
 
-    return p;
+      peerRef.current = p;
+      peerIsInitiatorRef.current = initiator;
+      answerAppliedRef.current = false;
+
+      p.on('error', (err: Error) => console.log('error', err));
+
+      p.on('signal', (data: SignalData) => {
+        if (peerRef.current !== p) return;
+        const current = ongoingCallRef.current;
+        const socketInstance = socketRef.current;
+        if (!current || !socketInstance) return;
+        socketInstance.emit('webrtcSignal', {
+          sdp: JSON.stringify(data),
+          ongoingCall: { ...current, isCaller: initiator },
+        });
+      });
+
+      p.on('connect', () => {
+        if (peerRef.current === p) {
+          setPeerConnected(true);
+        }
+      });
+
+      p.on('data', (data: SimplePeerData) => {
+        if (peerRef.current !== p) return;
+        setPeerOnData(prev => [...prev, { sender: remoteNameRef.current || 'Remoto', text: data.toString() }]);
+      });
+
+      const applySignal = (rawSdp: unknown) => {
+        const type = getSignalType(rawSdp);
+        if (type === "answer") {
+          if (!peerIsInitiatorRef.current || answerAppliedRef.current) return;
+          answerAppliedRef.current = true;
+        } else if (type !== "offer") {
+          return;
+        }
+        try {
+          p.signal(rawSdp as SignalData);
+        } catch (err) {
+          console.log(`error al aplicar ${type}`, err);
+        }
+      };
+
+      if (initialSignal !== undefined) applySignal(initialSignal);
+      const pending = pendingSignalsRef.current.splice(0);
+      for (const rawSdp of pending) applySignal(rawSdp);
+
+      return p;
+    } catch (err) {
+      console.error("error al cargar simple-peer", err);
+      if (generation === generationRef.current) {
+        setPeerLoadError("No se pudo cargar la llamada. Recargá la página.");
+      }
+      return null;
+    } finally {
+      if (generation === generationRef.current) {
+        creatingPeerRef.current = false;
+      }
+    }
   }, [destroyPeer]);
 
   const emitPData = useCallback((mensaje: string) => {
@@ -217,6 +285,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     if (!current) return;
     // Evita procesar dos veces la misma answer (doble click / evento duplicado).
     if (peerRef.current && !peerRef.current.destroyed) return;
+    if (creatingPeerRef.current) return;
 
     const call: OngoingCall = {
       ...payload,
@@ -229,7 +298,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     ongoingCallRef.current = call;
     setongoingCall(call);
     // El llamador crea el peer initiator; su evento 'signal' emite la oferta.
-    createPeer(true);
+    void createPeer(true);
   }, [createPeer]);
 
   const handleHungup = useCallback(() => {
@@ -279,17 +348,23 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     if (parsed.type === "offer") {
       // Una oferta solo se aplica una vez al crear el peer receptor.
       if (peerRef.current && !peerRef.current.destroyed) return;
-      const p = createPeer(false);
-      try {
-        p.signal(incomingSignal.sdp);
-      } catch (err) {
-        console.log('error al aplicar oferta', err);
+      if (creatingPeerRef.current) {
+        // El módulo de simple-peer aún carga: guardar la oferta para aplicarla al crear el peer.
+        if (!pendingSignalsRef.current.some((s) => getSignalType(s) === "offer")) {
+          pendingSignalsRef.current.push(incomingSignal.sdp);
+        }
+        return;
       }
+      void createPeer(false, incomingSignal.sdp);
       return;
     }
 
     if (parsed.type === "answer") {
       const p = peerRef.current;
+      if (creatingPeerRef.current) {
+        pendingSignalsRef.current.push(incomingSignal.sdp);
+        return;
+      }
       if (
         !p ||
         p.destroyed ||
@@ -306,6 +381,12 @@ export const ContextProvider = (props: { children: ReactNode }) => {
       }
     }
   }, [createPeer]);
+
+  useEffect(() => {
+    return () => {
+      destroyPeer();
+    };
+  }, [destroyPeer]);
 
   useEffect(() => {
     let cancelled = false;
@@ -437,6 +518,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
         handleCall,
         handleJoinCall,
         handleHungup,
+        peerLoadError,
       }}
       {...props}
     />

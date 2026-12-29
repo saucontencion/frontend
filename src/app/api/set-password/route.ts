@@ -17,9 +17,9 @@ export async function POST(req: Request) {
   }
 
   const session = await auth();
-  const email = session?.user?.email;
+  const sub = session?.user?.id;
 
-  if (!email) {
+  if (!sub) {
     return json({ error: "Unauthorized" }, 401);
   }
 
@@ -39,24 +39,8 @@ export async function POST(req: Request) {
   }
 
   try {
-    const lookupToken = sign({ email }, JWT_SECRET, { expiresIn: "1m" });
-    const roleRes = await fetch(`${BACKEND_URL}/auth/role`, {
-      method: "GET",
-      headers: { Authorization: `Bearer ${lookupToken}` },
-      cache: "no-store",
-    });
-
-    if (!roleRes.ok) {
-      const error = await roleRes.json().catch(() => null);
-      return json(error ?? { error: "Could not resolve user role" }, roleRes.status);
-    }
-
-    const user = (await roleRes.json()) as { email?: string; role?: string };
-    if (!user.role || user.email !== email) {
-      return json({ error: "Unauthorized" }, 401);
-    }
-
-    const token = sign({ email, role: user.role }, JWT_SECRET, { expiresIn: "1m" });
+    // Solo cruza el sub opaco; Nest resuelve el usuario desde su BD.
+    const token = sign({ sub }, JWT_SECRET, { expiresIn: "1m" });
     const res = await fetch(`${BACKEND_URL}/auth/set-password`, {
       method: "POST",
       headers: {

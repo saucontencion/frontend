@@ -72,12 +72,16 @@ export async function POST(req: Request) {
     return json({ error: "Backend no configurado" }, 500);
   }
 
+  // El id de identidad (sub) nace en Neon y es el único dato que cruza a Nest.
+  const userId = crypto.randomUUID();
+
   let res: Response;
   try {
     res = await fetch(`${backendUrl}/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        sub: userId,
         name: trimmedName,
         email: normalizedEmail,
         password,
@@ -107,7 +111,7 @@ export async function POST(req: Request) {
     await db
       .insert(users)
       .values({
-        id: crypto.randomUUID(),
+        id: userId,
         email: normalizedEmail,
         name: trimmedName,
         image: getGravatarUrl(normalizedEmail),

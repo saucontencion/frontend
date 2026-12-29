@@ -39,7 +39,8 @@ async function getUserByEmail(email: string) {
   return result[0] || null;
 }
 
-async function syncUserWithBackend(email: string, name?: string | null) {
+// El único identificador que cruza hacia Nest es el sub opaco (user.id de Neon).
+async function syncUserWithBackend(sub: string, name?: string | null) {
   if (!BACKEND_URL || !INTERNAL_SYNC_SECRET) {
     return false;
   }
@@ -51,7 +52,7 @@ async function syncUserWithBackend(email: string, name?: string | null) {
         "Content-Type": "application/json",
         "x-internal-secret": INTERNAL_SYNC_SECRET,
       },
-      body: JSON.stringify({ email, name: name ?? undefined }),
+      body: JSON.stringify({ sub, name: name ?? undefined }),
       cache: "no-store",
     });
     return res.ok;
@@ -60,7 +61,7 @@ async function syncUserWithBackend(email: string, name?: string | null) {
   }
 }
 
-async function clearBackendPassword(email: string) {
+async function clearBackendPassword(sub: string) {
   if (!BACKEND_URL || !INTERNAL_SYNC_SECRET) {
     return false;
   }
@@ -72,7 +73,7 @@ async function clearBackendPassword(email: string) {
         "Content-Type": "application/json",
         "x-internal-secret": INTERNAL_SYNC_SECRET,
       },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ sub }),
       cache: "no-store",
     });
     return res.ok;
@@ -248,7 +249,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             if (!existing.emailVerified) {
               // Google demuestra la propiedad del correo: invalida la
               // contraseña de un posible pre-registro antes de vincular.
-              const cleared = await clearBackendPassword(email);
+              const cleared = await clearBackendPassword(existing.id);
               if (!cleared) {
                 return "/login?error=reclamacion_fallida";
               }
@@ -276,14 +277,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           } else if (!existing.emailVerified) {
             // Cuenta legada vinculada a Google sin verificar: invalida
             // cualquier contraseña preexistente antes de verificarla.
-            const cleared = await clearBackendPassword(email);
+            const cleared = await clearBackendPassword(existing.id);
             if (!cleared) {
               return "/login?error=reclamacion_fallida";
             }
           }
         }
 
-        return syncUserWithBackend(email, user.name);
+        return user.id ? syncUserWithBackend(user.id, user.name) : false;
       }
 
       if (account.type === "email") {
@@ -291,14 +292,21 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (existing && !existing.emailVerified) {
           // El magic link demuestra la propiedad del correo: invalida la
           // contraseña de un posible pre-registro antes de verificar.
-          const cleared = await clearBackendPassword(email);
+          const cleared = await clearBackendPassword(existing.id);
           if (!cleared) {
             return "/login?error=reclamacion_fallida";
           }
         }
       }
 
-      return syncUserWithBackend(email, user.name);
+      return user.id ? syncUserWithBackend(user.id, user.name) : false;
+    },
+    async session({ session, token, user }) {
+      const sub = token?.sub ?? user?.id;
+      if (session.user && sub) {
+        session.user.id = sub;
+      }
+      return session;
     },
     async jwt({ token, user, account, profile }) {
       if (account?.provider === "credentials") {

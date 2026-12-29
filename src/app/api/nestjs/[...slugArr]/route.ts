@@ -24,9 +24,9 @@ async function proxy(req: Request, { params }: RouteContext) {
   }
 
   const session = await auth();
-  const email = session?.user?.email;
+  const sub = session?.user?.id;
 
-  if (!email) {
+  if (!sub) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
@@ -34,33 +34,8 @@ async function proxy(req: Request, { params }: RouteContext) {
   }
 
   try {
-    const lookupToken = sign({ email }, JWT_SECRET, { expiresIn: "1m" });
-    const roleRes = await fetch(`${BACKEND_URL}/auth/role`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${lookupToken}`,
-      },
-      cache: "no-store",
-    });
-
-    if (!roleRes.ok) {
-      const error = await roleRes.json().catch(() => null);
-      return new Response(JSON.stringify(error ?? { error: "Could not resolve user role" }), {
-        status: roleRes.status,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    const user = (await roleRes.json()) as { email?: string; role?: string };
-
-    if (!user.role || user.email !== email) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    const token = sign({ email, role: user.role }, JWT_SECRET, { expiresIn: "1h" });
+    // Solo cruza el sub opaco; Nest resuelve id interno y rol desde su BD.
+    const token = sign({ sub }, JWT_SECRET, { expiresIn: "1m" });
 
     const res = await fetch(`${BACKEND_URL}/${slug}`, {
       method,

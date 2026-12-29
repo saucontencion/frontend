@@ -114,6 +114,9 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    let createdSocket: Socket | null = null;
+
     const initializeSocket = async () => {
       try {
         const res = await fetch("/api/chat/token", { cache: "no-store" });
@@ -122,10 +125,14 @@ export const ContextProvider = (props: { children: ReactNode }) => {
           return;
         }
         const { token } = await res.json();
+        // Evita crear dos sockets con el doble montaje de StrictMode o si
+        // otro efecto ya inicializó la conexión mientras se pedía el token.
+        if (cancelled || socketRef.current) return;
         const socketInstance = io(SOCKET_URL, { auth: { token } });
         console.log('seteando socket', socketInstance);
 
         socketRef.current = socketInstance;
+        createdSocket = socketInstance;
         setSocket(socketInstance);
       } catch (err) {
         console.error("no se pudo obtener token de signaling", err);
@@ -136,9 +143,17 @@ export const ContextProvider = (props: { children: ReactNode }) => {
       initializeSocket();
     }
 
-    if (socket && !isSocketConnected) {
-      socket.connect();
-    }
+    return () => {
+      cancelled = true;
+      if (createdSocket) {
+        createdSocket.disconnect();
+        if (socketRef.current === createdSocket) socketRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!socket) return;
 
     const onConnect = () => {
       setIsSocketConnected(true);
@@ -150,32 +165,20 @@ export const ContextProvider = (props: { children: ReactNode }) => {
       console.log("DISCONNECTED");
     };
 
-    const handleConnect = () => {
-      console.log('llamado onConnect desde el evento onConnect');
+    console.log("🟡 Registrando listener 'connect'");
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDisconnect);
+    if (socket.connected) {
       onConnect();
-    };
-
-    if (socket) {
-      console.log("🟡 Registrando listener 'connect'");
-      socket.on("connect", handleConnect);
-      socket.on("disconnect", onDisconnect);
-    }
-    if (socketRef.current?.connected && !isSocketConnected) {
-      console.log("⚡ Chrome: conexión síncrona detectada");
-      socketRef.current.on("connectE", onConnect);
-      socketRef.current.emit("connectE");
+    } else {
+      socket.connect();
     }
 
     return () => {
-      if (socket) {
-        socket.off("connect", handleConnect);
-        socket.off("disconnect", onDisconnect);
-        if (socketRef.current) {
-          socketRef.current.off("connectE", onConnect);
-        }
-      }
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDisconnect);
     };
-  }, [socket, isSocketConnected]);
+  }, [socket]);
 
   useEffect(() => {
     console.log('se activo handle incoming');

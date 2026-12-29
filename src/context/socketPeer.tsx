@@ -8,6 +8,33 @@ const SOCKET_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/api\/v1\/?$/, "") ||
   undefined;
 
+// Config de ICE para redes reales (STUN/TURN) configurable por entorno.
+const splitUrls = (value?: string) =>
+  (value ?? "")
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean);
+
+const ICE_SERVERS: RTCIceServer[] = (() => {
+  const servers: RTCIceServer[] = [];
+  const stunUrls = splitUrls(
+    process.env.NEXT_PUBLIC_STUN_URLS || "stun:stun.l.google.com:19302",
+  );
+  if (stunUrls.length > 0) servers.push({ urls: stunUrls });
+
+  const turnUrls = splitUrls(
+    process.env.NEXT_PUBLIC_TURN_URLS || process.env.NEXT_PUBLIC_TURN_URL,
+  );
+  if (turnUrls.length > 0) {
+    servers.push({
+      urls: turnUrls,
+      username: process.env.NEXT_PUBLIC_TURN_USERNAME,
+      credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
+    });
+  }
+  return servers;
+})();
+
 export type OnlineUser = { socketId: string; name?: string };
 
 export const PeerContext = createContext<any>(null);
@@ -39,7 +66,11 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   }, []);
 
   const inicializarPeer = useCallback((initiator: boolean) => {
-    const p = new Peer({ initiator, trickle: false });
+    const p = new Peer({
+      initiator,
+      trickle: false,
+      config: { iceServers: ICE_SERVERS },
+    });
 
     p.on('error', (err: any) => console.log('error', err));
 
@@ -50,7 +81,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
       if (socketRef.current) {
         const data = {
           sdp: sdpRef.current,
-          ongoingCall: { ...setongoingCallRef.current, isCaller: isCallerRef }
+          ongoingCall: { ...setongoingCallRef.current, isCaller: isCallerRef.current }
         };
         socketRef.current.emit('webrtcSignal', data);
       }

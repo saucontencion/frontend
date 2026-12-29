@@ -248,22 +248,29 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           }
         }
 
-        return user.id ? syncUserWithBackend(user.id, user.name) : false;
+        // signIn corre antes que handleLoginOrRegister: si el usuario ya
+        // existe en Neon, `user.id` es el UUID efímero del perfil OAuth,
+        // no el id real de Neon. Usamos el id de la fila existente.
+        const neonUserId = existing?.id ?? user.id;
+        return neonUserId
+          ? syncUserWithBackend(neonUserId, existing?.name ?? user.name)
+          : false;
       }
 
-      if (account.type === "email") {
-        const existing = await getUserByEmail(email);
-        if (existing && !existing.emailVerified) {
-          // El magic link demuestra la propiedad del correo: invalida la
-          // contraseña de un posible pre-registro antes de verificar.
-          const cleared = await clearPassword(existing.id);
-          if (!cleared) {
-            return "/login?error=reclamacion_fallida";
-          }
+      const existingByEmail = await getUserByEmail(email);
+      if (account.type === "email" && existingByEmail && !existingByEmail.emailVerified) {
+        // El magic link demuestra la propiedad del correo: invalida la
+        // contraseña de un posible pre-registro antes de verificar.
+        const cleared = await clearPassword(existingByEmail.id);
+        if (!cleared) {
+          return "/login?error=reclamacion_fallida";
         }
       }
 
-      return user.id ? syncUserWithBackend(user.id, user.name) : false;
+      const neonUserId = existingByEmail?.id ?? user.id;
+      return neonUserId
+        ? syncUserWithBackend(neonUserId, existingByEmail?.name ?? user.name)
+        : false;
     },
     async session({ session, token, user }) {
       const sub = token?.sub ?? user?.id;

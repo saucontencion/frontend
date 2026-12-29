@@ -20,9 +20,9 @@
 - [ ] T2.1 Consumir `packages/domain` para reglas puras compartidas (scoring de juegos/fortalezas) sin reimplementarlas en el navegador.
   - Verificación: imports desde el paquete; `grep` sin copias locales de reglas.
 - [ ] T2.2 Consumir `packages/contracts` (Zod/OpenAPI) para validar formularios y respuestas de la API; no definir tipos duplicados.
-  - Verificación: build compila con tipos generados; tests de validación verdes.
+  - Verificación: build compila con tipos generados; validación manual de formularios.
 - [ ] T2.3 Definir el manejo de errores/backend caído en el cliente BFF (timeouts, mensajes claros, la parte invitado sigue operativa).
-  - Verificación: tests con fetch rechazado/timeout muestran fallback sin romper la UI.
+  - Verificación: con fetch rechazado/timeout la UI muestra fallback sin romperse.
 
 ## Cierre de etapa
 

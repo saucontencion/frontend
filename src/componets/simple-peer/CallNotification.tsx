@@ -27,9 +27,7 @@ export default function CallNotification() {
             ✅ ACEPTAR
           </button>
           <button
-            onClick={() =>
-              handleHungup({ ongoingCall: ongoingCall ? ongoingCall : undefined, isEmitHangup: true })
-            }
+            onClick={() => handleHungup()}
             className={style.declineButton}
           >
             ❌ RECHAZAR

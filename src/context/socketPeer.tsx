@@ -82,36 +82,77 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     setPeerOnData(prev => [...prev, { sender: 'yo', text: mensaje }]);
   }, []);
 
+  const cleanupCall = useCallback(() => {
+    const currentPeer = peerRef.current;
+    peerRef.current = null;
+    if (currentPeer) {
+      currentPeer.removeAllListeners?.();
+      currentPeer.destroy();
+    }
+    setPeer(null);
+    sdpRef.current = null;
+    participantesRef.current = null;
+    setongoingCallRef.current = null;
+    isCallerRef.current = false;
+    setongoingCall(null);
+  }, []);
+
   const handleCall = useCallback((onlineUser: any) => {
     setCalledEnd(false);
     if (!socketRef.current) return;
     const participants = { caller: socketRef.current.id, reciver: onlineUser.socketId };
-    setongoingCallRef.current = { participants, isRinging: false };
-    socketRef.current?.emit('call', participants);
+    const call = { participants, isRinging: false, status: "calling" as const };
+    setongoingCallRef.current = call;
+    setongoingCall(call);
+    socketRef.current.emit('call', participants);
   }, []);
 
   const onInComingCall = useCallback((participants: any) => {
-    setongoingCallRef.current = { participants, isRinging: true };
-    setongoingCall({ participants, isRinging: true });
+    const call = { participants, isRinging: true, status: "incoming" as const };
+    setongoingCallRef.current = call;
+    setongoingCall(call);
   }, []);
 
   const handleJoinCall = useCallback((ongoingCall: any) => {
-    setongoingCallRef.current = { ...ongoingCall, isRinging: false };
-    setongoingCall({ ...ongoingCall, isRinging: false });
-    socketRef.current.emit('answerCall', ongoingCall);
+    const call = {
+      ...ongoingCall,
+      isRinging: false,
+      status: "active" as const,
+    };
+    setongoingCallRef.current = call;
+    setongoingCall(call);
+    socketRef.current.emit('answerCall', { ...ongoingCall, ...call });
   }, []);
 
   const onAnswerCall = useCallback((ongoingCall: any) => {
     isCallerRef.current = true;
-    setongoingCallRef.current = { ...ongoingCall, isCaller: isCallerRef };
+    const call = {
+      ...ongoingCall,
+      isRinging: false,
+      status: "active" as const,
+      isCaller: true,
+    };
+    setongoingCallRef.current = call;
+    setongoingCall(call);
     emitSignal(true);
   }, [emitSignal]);
 
   const handleHungup = useCallback(() => {
-    setongoingCall(null);
-    setongoingCallRef.current = null;
-    isCallerRef.current = false;
-  }, []);
+    const current = setongoingCallRef.current;
+    const participants = current?.participants;
+    const socketInstance = socketRef.current;
+    if (participants && socketInstance?.connected) {
+      const myId = socketInstance.id;
+      if (participants.caller === myId || participants.reciver === myId) {
+        socketInstance.emit('hangup', { participants });
+      }
+    }
+    cleanupCall();
+  }, [cleanupCall]);
+
+  const onRemoteHangup = useCallback(() => {
+    cleanupCall();
+  }, [cleanupCall]);
 
   useEffect(() => {
     let cancelled = false;
@@ -186,6 +227,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     if (socket && isSocketConnected) {
       socket.on('webrtcSignal', (incomingSignal: any) => {
         console.log('Received WebRTC signal', incomingSignal);
+        if (!setongoingCallRef.current) return;
         sdpRef.current = incomingSignal.sdp;
         participantesRef.current = incomingSignal.participants;
         if (!peerRef.current) {
@@ -229,12 +271,14 @@ export const ContextProvider = (props: { children: ReactNode }) => {
 
     socket.on('incommingCall', onInComingCall);
     socket.on('answerCall', onAnswerCall);
+    socket.on('hangup', onRemoteHangup);
 
     return () => {
       socket.off('incommingCall', onInComingCall);
       socket.off('answerCall', onAnswerCall);
+      socket.off('hangup', onRemoteHangup);
     };
-  }, [socket, isSocketConnected, onInComingCall, onAnswerCall]);
+  }, [socket, isSocketConnected, onInComingCall, onAnswerCall, onRemoteHangup]);
 
   useEffect(() => {
     let timeout: any;

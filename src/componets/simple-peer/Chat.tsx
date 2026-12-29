@@ -10,9 +10,17 @@ type PeerMessage = {
 };
 
 export default function Chat() {
-  const { emitPData, peerOnData, ongoingCall } = useContextHook();
+  const { emitPData, peerOnData, ongoingCall, handleHungup } = useContextHook();
 
   const messages = (peerOnData ?? []) as PeerMessage[];
+  const callStatus =
+    ongoingCall?.status === "calling"
+      ? "📞 Llamando..."
+      : ongoingCall?.status === "active"
+        ? "📞 En llamada"
+        : ongoingCall
+          ? "📞 Llamada entrante"
+          : "Sin llamada activa";
 
   return (
     <div className="glass-card p-4 animate-fade-in">
@@ -20,12 +28,23 @@ export default function Chat() {
         <div>
           <h3 className="h5 fw-bold mb-0">Chat P2P</h3>
           <small style={{ color: "var(--text-muted)" }}>
-            {ongoingCall ? "📞 En llamada" : "Sin llamada activa"}
+            {callStatus}
           </small>
         </div>
-        <span className="badge-pill">
-          {messages.length} msgs
-        </span>
+        <div className="d-flex align-items-center gap-2">
+          <span className="badge-pill">
+            {messages.length} msgs
+          </span>
+          {ongoingCall && (
+            <button
+              type="button"
+              onClick={handleHungup}
+              className="btn btn-danger btn-sm"
+            >
+              📞 Colgar
+            </button>
+          )}
+        </div>
       </div>
 
       {!ongoingCall && (

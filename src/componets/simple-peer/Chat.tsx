@@ -4,15 +4,10 @@ import ChatForm from "@/componets/ChatForm";
 import ChatMessage from "@/componets/ChatMessage";
 import { useContextHook } from "@/context/socketPeer";
 
-type PeerMessage = {
-  sender: string;
-  text: string;
-};
-
 export default function Chat() {
   const { emitPData, peerOnData, ongoingCall, peerConnected, handleHungup } = useContextHook();
 
-  const messages = (peerOnData ?? []) as PeerMessage[];
+  const messages = peerOnData ?? [];
   const callStatus =
     ongoingCall?.status === "calling"
       ? "📞 Llamando..."

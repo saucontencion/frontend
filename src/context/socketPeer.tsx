@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useContext, useEffect, useState, useRef, createContext, ReactNode } from "react";
-import Peer from 'simple-peer';
+import Peer, { Instance as PeerInstance, SignalData, SimplePeerData } from 'simple-peer';
 import { io, Socket } from "socket.io-client";
 
 // El signaling vive en Nest; el cliente obtiene un JWT { sub } efímero del BFF.
@@ -37,19 +37,60 @@ const ICE_SERVERS: RTCIceServer[] = (() => {
 
 export type OnlineUser = { socketId: string; name?: string };
 
-export const PeerContext = createContext<any>(null);
+export type PeerMessage = { sender: string; text: string };
+
+type CallParticipants = { caller?: string | null; reciver?: string | null };
+
+export type OngoingCall = {
+  participants: CallParticipants;
+  name: string;
+  avatar?: string;
+  isRinging: boolean;
+  status: "calling" | "incoming" | "active";
+  isCaller: boolean;
+};
+
+export type PeerContextValue = {
+  socket: Socket | null;
+  peerConnected: boolean;
+  peerOnData: PeerMessage[];
+  onlineUsers: OnlineUser[] | null;
+  ongoingCall: OngoingCall | null;
+  emitPData: (m: string) => void;
+  handleCall: (u: OnlineUser) => void;
+  handleJoinCall: (c: OngoingCall) => void;
+  handleHungup: () => void;
+};
+
+type IncomingCallPayload = {
+  caller?: string | null;
+  reciver?: string | null;
+  name?: string;
+};
+
+type AnswerCallPayload = Partial<Omit<OngoingCall, "participants" | "name">> & {
+  participants?: CallParticipants;
+  name?: string;
+};
+
+type IncomingSignal = {
+  sdp: string | SignalData;
+  ongoingCall?: { participants?: CallParticipants; isCaller?: boolean };
+};
+
+export const PeerContext = createContext<PeerContextValue | null>(null);
 
 export const ContextProvider = (props: { children: ReactNode }) => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[] | null>(null);
-  const [peerOnData, setPeerOnData] = useState<any[]>([]);
+  const [peerOnData, setPeerOnData] = useState<PeerMessage[]>([]);
   const [peerConnected, setPeerConnected] = useState(false);
   const [calledEnd, setCalledEnd] = useState(true);
-  const [ongoingCall, setongoingCall] = useState<any>(null);
-  const peerRef = useRef<any>(null);
-  const socketRef = useRef<any>(null);
-  const ongoingCallRef = useRef<any>(null);
+  const [ongoingCall, setongoingCall] = useState<OngoingCall | null>(null);
+  const peerRef = useRef<PeerInstance | null>(null);
+  const socketRef = useRef<Socket | null>(null);
+  const ongoingCallRef = useRef<OngoingCall | null>(null);
   const remoteNameRef = useRef<string>("");
   const peerIsInitiatorRef = useRef(false);
   const answerAppliedRef = useRef(false);
@@ -79,9 +120,9 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     peerIsInitiatorRef.current = initiator;
     answerAppliedRef.current = false;
 
-    p.on('error', (err: any) => console.log('error', err));
+    p.on('error', (err: Error) => console.log('error', err));
 
-    p.on('signal', (data: any) => {
+    p.on('signal', (data: SignalData) => {
       const current = ongoingCallRef.current;
       const socketInstance = socketRef.current;
       if (!current || !socketInstance) return;
@@ -97,7 +138,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
       }
     });
 
-    p.on('data', (data: any) => {
+    p.on('data', (data: SimplePeerData) => {
       setPeerOnData(prev => [...prev, { sender: remoteNameRef.current || 'Remoto', text: data.toString() }]);
     });
 
@@ -122,14 +163,14 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     setPeerOnData([]);
   }, [destroyPeer]);
 
-  const handleCall = useCallback((onlineUser: any) => {
+  const handleCall = useCallback((onlineUser: OnlineUser) => {
     setCalledEnd(false);
     const socketInstance = socketRef.current;
     if (!socketInstance) return;
     destroyPeer();
-    const participants = { caller: socketInstance.id, reciver: onlineUser.socketId };
+    const participants: CallParticipants = { caller: socketInstance.id, reciver: onlineUser.socketId };
     remoteNameRef.current = onlineUser.name || "Remoto";
-    const call = {
+    const call: OngoingCall = {
       participants,
       name: remoteNameRef.current,
       isRinging: false,
@@ -142,10 +183,10 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     socketInstance.emit('call', participants);
   }, [destroyPeer]);
 
-  const onInComingCall = useCallback((payload: any) => {
-    const participants = { caller: payload.caller, reciver: payload.reciver };
+  const onInComingCall = useCallback((payload: IncomingCallPayload) => {
+    const participants: CallParticipants = { caller: payload.caller, reciver: payload.reciver };
     remoteNameRef.current = payload.name || "Remoto";
-    const call = {
+    const call: OngoingCall = {
       participants,
       name: remoteNameRef.current,
       isRinging: true,
@@ -157,10 +198,10 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     setongoingCall(call);
   }, []);
 
-  const handleJoinCall = useCallback((incomingCall: any) => {
+  const handleJoinCall = useCallback((incomingCall: OngoingCall) => {
     const socketInstance = socketRef.current;
     if (!socketInstance) return;
-    const call = {
+    const call: OngoingCall = {
       ...incomingCall,
       isRinging: false,
       status: "active" as const,
@@ -171,15 +212,16 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     socketInstance.emit('answerCall', { ...incomingCall, ...call });
   }, []);
 
-  const onAnswerCall = useCallback((payload: any) => {
+  const onAnswerCall = useCallback((payload: AnswerCallPayload) => {
     const current = ongoingCallRef.current;
     if (!current) return;
     // Evita procesar dos veces la misma answer (doble click / evento duplicado).
     if (peerRef.current && !peerRef.current.destroyed) return;
 
-    const call = {
+    const call: OngoingCall = {
       ...payload,
-      name: remoteNameRef.current || payload.name,
+      participants: payload.participants ?? current.participants,
+      name: remoteNameRef.current || payload.name || "Remoto",
       isRinging: false,
       status: "active" as const,
       isCaller: true,
@@ -207,7 +249,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     cleanupCall();
   }, [cleanupCall]);
 
-  const handleIncomingSignal = useCallback((incomingSignal: any) => {
+  const handleIncomingSignal = useCallback((incomingSignal: IncomingSignal) => {
     const current = ongoingCallRef.current;
     if (!current || current.status !== "active") return;
 
@@ -223,7 +265,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
       incomingParticipants.reciver === currentParticipants.caller;
     if (!same && !reverse) return;
 
-    let parsed: any;
+    let parsed: (SignalData & { type?: string }) | undefined;
     try {
       parsed =
         typeof incomingSignal.sdp === "string"
@@ -343,7 +385,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     if (!socket || !isSocketConnected) return;
     socket.emit('addNewUser', socket.id, isSocketConnected);
 
-    const onUsers = (res: any) => {
+    const onUsers = (res: OnlineUser[]) => {
       setOnlineUsers(res);
     };
     socket.on('getUsers', onUsers);
@@ -369,7 +411,7 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   }, [socket, isSocketConnected, onInComingCall, onAnswerCall, onRemoteHangup]);
 
   useEffect(() => {
-    let timeout: any;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     if (calledEnd) {
       timeout = setTimeout(() => {
         setCalledEnd(false);

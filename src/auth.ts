@@ -35,11 +35,18 @@ async function getUserByEmail(email: string) {
   return result[0] || null;
 }
 
-// El único identificador que cruza hacia Nest es el sub opaco (user.id de Neon).
-async function syncUserWithBackend(sub: string, name?: string | null) {
+// El identificador que cruza hacia Nest es el sub opaco (user.id de Neon);
+// el email viaja solo como dato de contacto para el backend.
+async function syncUserWithBackend(
+  sub: string,
+  name?: string | null,
+  email?: string | null
+) {
   if (!BACKEND_URL || !INTERNAL_SYNC_SECRET) {
     return false;
   }
+
+  const normalizedEmail = email ? normalizeEmail(email) : undefined;
 
   try {
     const res = await fetch(`${BACKEND_URL}/auth/sync`, {
@@ -48,7 +55,11 @@ async function syncUserWithBackend(sub: string, name?: string | null) {
         "Content-Type": "application/json",
         "x-internal-secret": INTERNAL_SYNC_SECRET,
       },
-      body: JSON.stringify({ sub, name: name ?? undefined }),
+      body: JSON.stringify({
+        sub,
+        name: name ?? undefined,
+        email: normalizedEmail,
+      }),
       cache: "no-store",
     });
     return res.ok;
@@ -253,7 +264,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // no el id real de Neon. Usamos el id de la fila existente.
         const neonUserId = existing?.id ?? user.id;
         return neonUserId
-          ? syncUserWithBackend(neonUserId, existing?.name ?? user.name)
+          ? syncUserWithBackend(
+              neonUserId,
+              existing?.name ?? user.name,
+              existing?.email ?? user.email
+            )
           : false;
       }
 
@@ -269,7 +284,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
       const neonUserId = existingByEmail?.id ?? user.id;
       return neonUserId
-        ? syncUserWithBackend(neonUserId, existingByEmail?.name ?? user.name)
+        ? syncUserWithBackend(
+            neonUserId,
+            existingByEmail?.name ?? user.name,
+            existingByEmail?.email ?? user.email
+          )
         : false;
     },
     async session({ session, token, user }) {

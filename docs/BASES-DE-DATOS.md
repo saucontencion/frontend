@@ -33,7 +33,8 @@ Modelos actuales (`prisma/schema.prisma`):
 El código marcado con `TODO(limpieza)` no se usa hoy y queda pendiente de revisión/eliminación futura.
 
 > **Frontera de identidad:** vive en NextAuth + Neon (email, contraseña, verificación, sesión).
-> Nest solo expone `POST /auth/sync` (sub + nombre, protegido con `x-internal-secret`) y `GET /auth/role`.
+> Nest solo expone `POST /auth/sync` (sub + nombre + email de contacto, protegido con `x-internal-secret`) y `GET /auth/role`.
+> El email se guarda en Nest solo como contacto: no viaja en el JWT del BFF ni en grants.
 > No existen `/auth/login`, `/auth/register`, `/auth/set-password` ni `/auth/clear-password` en Nest.
 
 ## Reglas de oro

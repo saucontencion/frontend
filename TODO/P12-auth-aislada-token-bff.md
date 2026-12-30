@@ -12,7 +12,7 @@
   - Verificación: `grep -R "NEXT_PUBLIC_.*DATABASE\|NEXT_PUBLIC_.*NEON"` sin restos; build no expone la variable; revisión de bundle/edge.
 - [ ] T1.2 Exponer `session.user.id` (`sub` estable desde Neon) en el callback `session` de NextAuth; registro/login/logout/recuperación siguen en NextAuth y no se delegan a Nest.
   - Verificación: la sesión devuelve `id`; flujos de auth de NextAuth verificados manualmente sin llamadas a Nest.
-- [ ] T1.3 Revisar/archivar los TODO de auth obsoletos del frontend (`authNextV5.TODO.md`, `authPendientes.TODO.md`) e indexar los vigentes en `frontend/TODO/README.md`.
+- [x] T1.3 Revisar/archivar los TODO de auth obsoletos del frontend (`authNextV5.TODO.md`, `authPendientes.TODO.md`) e indexar los vigentes en `frontend/TODO/README.md`.
   - Verificación: README sin TODO activo que contradiga NextAuth/Neon; obsoletos archivados o marcados.
 
 ## Etapa E2 — BFF emisor del token

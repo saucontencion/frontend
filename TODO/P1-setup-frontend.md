@@ -21,7 +21,7 @@
   - Verificación: `grep -R "NEXT_PUBLIC_.*DATABASE\|NEXT_PUBLIC_.*NEON"` sin restos; `DATABASE_URL` solo en código de servidor y `.env.example` (sin prefijo público); `npm run build` exit 0.
 - [ ] T2.3 Base del BFF de servicio: el route handler `/api/nestjs/[...slug]` valida la sesión NextAuth y emite un JWT corto firmado (`sub`, `exp` ~5 min) para Nest. Detalle completo (claims `iss`/`aud`, allowlist, borrado/exportación) en **P12**.
   - Verificación: request autenticado llega a Nest con `Authorization` firmado y `sub`; request sin sesión → 401.
-- [ ] T2.4 Indexar en `TODO/README.md` los TODO activos de auth (NextAuth/Neon) y archivar los que contradigan la arquitectura vigente (ver **P12** T1.3).
+- [x] T2.4 Indexar en `TODO/README.md` los TODO activos de auth (NextAuth/Neon) y archivar los que contradigan la arquitectura vigente (ver **P12** T1.3).
   - Verificación: `README.md` lista los TODO de auth vigentes; no hay instrucciones activas de login/signup o identidad en Nest.
 
 ## Etapa E3 — Cierre

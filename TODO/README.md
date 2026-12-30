@@ -16,7 +16,9 @@ El contenido de inspiración se convierte en pantallas/componentes en `frontend/
 | 7 | [P11-realtime-chat-ui.md](P11-realtime-chat-ui.md) | 11 — Realtime/chat (UI) |
 | 8 | [P12-auth-aislada-token-bff.md](P12-auth-aislada-token-bff.md) | 12 — Identidad aislada y token BFF |
 
-TODO extra de auth/chat (fuera del flujo numerado, revisar en P12/P11): `authNextV5.TODO.md`, `authPendientes.TODO.md`, `ChatWebsocket.TODO.md`, `Webrtc.TODO`, `enbelleciendo.md`. P12 T1.3/P11 definen cuáles se indexan o archivan.
+## Archivo histórico
+
+TODOs obsoletos archivados en `TODO/archive/`: `authPendientes.TODO.md` (login/verificación contra Nest, superado por NextAuth/Neon; ver P12). Los antiguos `authNextV5.TODO.md`, `ChatWebsocket.TODO.md`, `Webrtc.TODO` y `enbelleciendo.md` se eliminaron en el commit `ce02e69` por estar obsoletos. No hay TODO activo de auth fuera del flujo numerado.
 
 ## Reglas
 

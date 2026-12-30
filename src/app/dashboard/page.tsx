@@ -2,7 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { useState } from "react";
-import SetPasswordForm from "@/componets/SetPasswordForm";
+import SetPasswordForm from "@/components/SetPasswordForm";
 
 const Dashboard = () => {
   const { data: session, status } = useSession();

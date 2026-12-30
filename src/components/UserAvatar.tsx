@@ -1,5 +1,5 @@
 import { auth } from "../auth";
-import { getInitials } from "@/app/lib/avatar";
+import { getInitials } from "@/lib/avatar";
 import AvatarImage from "./AvatarImage";
 
 export default async function UserAvatar() {

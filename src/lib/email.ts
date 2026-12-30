@@ -1,4 +1,4 @@
-import { EmailTemplate } from '../../componets/email-template';
+import { EmailTemplate } from '@/components/email-template';
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY);

@@ -4,7 +4,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
 import SessionAuthProvider from "@/providers/SessionAuthProvider";
 import ThemeMProvider from "./../providers/theme-mode";
-import Navbar from "@/componets/NavBar";
+import Navbar from "@/components/NavBar";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });

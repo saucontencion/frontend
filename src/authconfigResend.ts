@@ -1,7 +1,7 @@
 import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { sendEmailVerification } from "./app/lib/email";
-import { createEmailVerificationToken } from "./app/lib/verification-token";
+import { sendEmailVerification } from "./lib/email";
+import { createEmailVerificationToken } from "./lib/verification-token";
 
 
 // Notice this is only an object, not a full Auth.js instance

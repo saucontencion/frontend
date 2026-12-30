@@ -6,7 +6,7 @@ import { compare } from "bcryptjs";
 import { db } from "./db/index";
 import { accounts, users } from "./db/schema";
 import { and, eq } from "drizzle-orm";
-import { createInternalAuthHeader } from "./app/lib/internal-jwt";
+import { createInternalAuthHeader } from "./lib/internal-jwt";
 import authConfig from "./auth.config";
 
 // Adaptador Drizzle

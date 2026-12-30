@@ -1,7 +1,7 @@
 "use client";
 
-import ChatForm from "@/componets/ChatForm";
-import ChatMessage from "@/componets/ChatMessage";
+import ChatForm from "@/components/ChatForm";
+import ChatMessage from "@/components/ChatMessage";
 import { useContextHook } from "@/context/socketPeer";
 
 export default function Chat() {

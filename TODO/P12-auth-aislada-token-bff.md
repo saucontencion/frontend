@@ -23,7 +23,7 @@
   - Verificación: ruta no permitida 403; backend caído devuelve error controlado (prueba manual).
 - [ ] T2.3 Nunca reenviar cookies de sesión NextAuth a Nest ni exponer Neon al navegador; logs sin tokens ni PII sensibles.
   - Verificación: revisión de headers enviados; `grep` de logs sin token/email.
-- [x] T2.4 Credencial de servicio para `POST /auth/sync`: firmar JWT interno EdDSA (`INTERNAL_JWT_PRIVATE_KEY` + `INTERNAL_JWT_KID`, TTL 30s, `scope: auth:sync`, header `Authorization: Bearer`) desde `src/app/lib/internal-jwt.ts`; usado en `src/auth.ts` y `src/app/api/register/route.ts`. Reemplaza `INTERNAL_SYNC_SECRET` / `x-internal-secret`.
+- [x] T2.4 Credencial de servicio para `POST /auth/sync`: firmar JWT interno EdDSA (`INTERNAL_JWT_PRIVATE_KEY` + `INTERNAL_JWT_KID`, TTL 30s, `scope: auth:sync`, header `Authorization: Bearer`) desde `src/lib/internal-jwt.ts`; usado en `src/auth.ts` y `src/app/api/register/route.ts`. Reemplaza `INTERNAL_SYNC_SECRET` / `x-internal-secret`.
   - Verificación: `npx tsc --noEmit` verde; `grep -R "INTERNAL_SYNC_SECRET\|x-internal-secret" src` sin resultados; detalle en `docs/JWT-INTERNO-BFF.md`.
 
 ## Etapa E3 — Ciclo de vida de cuenta entre bases

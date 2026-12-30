@@ -3,9 +3,9 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { compare } from "bcryptjs";
 import { db } from "@/db";
 import { users, verificationTokens } from "@/db/schema";
-import { hashVerificationToken } from "@/app/lib/verification-token";
-import { getGravatarUrl } from "@/app/lib/avatar";
-import { checkRateLimit, getClientIp } from "@/app/lib/rate-limit";
+import { hashVerificationToken } from "@/lib/verification-token";
+import { getGravatarUrl } from "@/lib/avatar";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const CONFIRM_IP_LIMIT = 10;
 const CONFIRM_IP_WINDOW_MS = 15 * 60 * 1000; // 10 intentos por 15 minutos

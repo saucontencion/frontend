@@ -1,10 +1,10 @@
 "use client";
 
 import Provider from "@/providers/SocketProviders";
-import Chat from "@/componets/simple-peer/Chat";
-import ListOnlineUsers from "@/componets/simple-peer/listOnlineUsers";
-import ContactsManager from "@/componets/simple-peer/ContactsManager";
-import CallNotification from "@/componets/simple-peer/CallNotification";
+import Chat from "@/components/simple-peer/Chat";
+import ListOnlineUsers from "@/components/simple-peer/listOnlineUsers";
+import ContactsManager from "@/components/simple-peer/ContactsManager";
+import CallNotification from "@/components/simple-peer/CallNotification";
 
 export default function ChatPeerShell() {
   return (

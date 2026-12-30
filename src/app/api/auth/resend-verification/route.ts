@@ -4,9 +4,9 @@ import { users } from "@/db/schema";
 import {
   createEmailVerificationToken,
   hasRecentVerificationToken,
-} from "@/app/lib/verification-token";
-import { sendEmailVerification } from "@/app/lib/email";
-import { checkRateLimit, getClientIp } from "@/app/lib/rate-limit";
+} from "@/lib/verification-token";
+import { sendEmailVerification } from "@/lib/email";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const IP_LIMIT = 10;
 const IP_WINDOW_MS = 60 * 60 * 1000; // 10 reenvíos por hora por IP

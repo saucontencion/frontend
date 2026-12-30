@@ -1,7 +1,7 @@
-import ButtonAuth from "@/componets/ButtonAuth";
-import { SignInResend } from "@/componets/siginresend";
-import SignIn from "@/componets/signin";
-import UserAvatar from "@/componets/UserAvatar";
+import ButtonAuth from "@/components/ButtonAuth";
+import { SignInResend } from "@/components/siginresend";
+import SignIn from "@/components/signin";
+import UserAvatar from "@/components/UserAvatar";
 import Link from "next/link";
 
 export default function Homepage() {

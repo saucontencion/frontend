@@ -10,7 +10,7 @@
 
 - [ ] T1.1 Añadir/configurar Tailwind CSS, Lucide Icons, React Hook Form y Zod (si faltan).
   - Verificación: `package.json` los incluye; una página de prueba compila con Tailwind; `npm run build` exit 0.
-- [ ] T1.2 Configurar alias `@/` y estructura `src/app`, `src/components`, `src/lib`.
+- [x] T1.2 Configurar alias `@/` y estructura `src/app`, `src/components`, `src/lib`.
   - Verificación: import con `@/` compila; `tsconfig.json` sin errores.
 
 ## Etapa E2 — Cliente API y frontera de datos

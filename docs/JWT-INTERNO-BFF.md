@@ -5,7 +5,7 @@ Solución final para autenticar llamadas internas del frontend/BFF hacia endpoin
 ## Diseño
 
 - **Algoritmo:** `EdDSA` (Ed25519).
-- **Emisor:** frontend/BFF (`frontend/src/app/lib/internal-jwt.ts`). Firma con clave privada PKCS8 DER en base64.
+- **Emisor:** frontend/BFF (`frontend/src/lib/internal-jwt.ts`). Firma con clave privada PKCS8 DER en base64.
 - **Verificador:** backend (`backend/src/auth/guard/internal/internal.guard.ts`). Verifica con clave pública SPKI DER en base64, seleccionada por `kid`.
 - **Vida útil:** 30 segundos (`exp = iat + 30`). Tolerancia de reloj: 5 segundos. El guard rechaza tokens con TTL mayor a 60 segundos.
 - **Claims:** `iss: "bff"`, `aud: "internal-api"`, `sub: "bff"`, `scope: "auth:sync"`, `iat`, `exp`.
@@ -76,7 +76,7 @@ Backend:
 
 Frontend:
 
-- `src/app/lib/internal-jwt.ts` (nuevo)
+- `src/lib/internal-jwt.ts` (nuevo)
 - `src/auth.ts`
 - `src/app/api/register/route.ts`
 - `.env.local`, `.env.example`

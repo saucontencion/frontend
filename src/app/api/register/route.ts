@@ -2,11 +2,11 @@ import { db } from "@/db/index";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { hash } from "bcryptjs";
-import { sendEmailVerification } from "@/app/lib/email";
-import { createEmailVerificationToken } from "@/app/lib/verification-token";
-import { getGravatarUrl } from "@/app/lib/avatar";
-import { checkRateLimit, getClientIp } from "@/app/lib/rate-limit";
-import { createInternalAuthHeader } from "@/app/lib/internal-jwt";
+import { sendEmailVerification } from "@/lib/email";
+import { createEmailVerificationToken } from "@/lib/verification-token";
+import { getGravatarUrl } from "@/lib/avatar";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { createInternalAuthHeader } from "@/lib/internal-jwt";
 
 const REGISTER_IP_LIMIT = 5;
 const REGISTER_IP_WINDOW_MS = 60 * 60 * 1000; // 5 registros por hora por IP

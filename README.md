@@ -29,7 +29,8 @@ Las llamadas del navegador al backend pasan por `/api/nestjs/[...slugArr]` y el 
 - **Base URL:** `NEXT_PUBLIC_BACKEND_URL` ya incluye `/api/v1`; los slugs de la allowlist son relativos a esa base (ej. `chat/contacts`).
 - **Allowlist actual:** `GET cats`; `chat/directory` GET; `chat/contacts` GET/POST; `chat/contacts/:id/(block|unblock)` PATCH; `chat/consents` GET/POST. `me` y juegos se agregarán cuando existan en Nest.
 - **Protecciones:** sin sesión 401; ruta/método no permitido 403; rate limit 60 req/min por `sub` + IP (429 con `Retry-After`); timeout 10 s (504), red caída 502, configuración ausente 500; sin reenvío de cookies.
-- **Requisito backend:** Nest debe validar firma, `sub`, `iss` y `aud` en `AuthGuard` y `ChatGateway`.
+- **Validación backend:** Nest exige firma HS256, `sub`, `iss: "frontend-bff"` y `aud: "nestjs-api"` en `AuthGuard` y `ChatGateway` (`src/auth/user-token.constants.ts`).
+- **Prueba cruzada:** checklist y resultados en [`docs/PRUEBA-CRUZADA-BFF-NEST.md`](docs/PRUEBA-CRUZADA-BFF-NEST.md).
 
 Detalle del token interno BFF → Nest: [`docs/JWT-INTERNO-BFF.md`](docs/JWT-INTERNO-BFF.md).
 

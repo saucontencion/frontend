@@ -1,10 +1,14 @@
 import { auth } from "@/auth";
-import { sign } from "jsonwebtoken";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { signUserToken } from "@/lib/user-jwt";
 
-const JWT_SECRET = process.env.JWT_SECRET_nest as string;
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, "");
 
-// Allowlist explícita: patrón de ruta del backend -> métodos HTTP permitidos.
+const RATE_LIMIT = 60;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const BACKEND_TIMEOUT_MS = 10_000;
+
+// Allowlist explícita: patrón de ruta del backend (relativa a /api/v1) -> métodos permitidos.
 const ALLOWED_ROUTES: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^cats$/, methods: ["GET"] },
   { pattern: /^chat\/directory$/, methods: ["GET"] },
@@ -15,6 +19,17 @@ const ALLOWED_ROUTES: { pattern: RegExp; methods: string[] }[] = [
 
 type RouteContext = { params: Promise<{ slugArr: string[] }> };
 
+function jsonResponse(
+  body: unknown,
+  status: number,
+  headers?: Record<string, string>
+) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
 async function proxy(req: Request, { params }: RouteContext) {
   const { slugArr } = await params;
   const slug = slugArr.join("/");
@@ -22,28 +37,45 @@ async function proxy(req: Request, { params }: RouteContext) {
 
   const rule = ALLOWED_ROUTES.find(({ pattern }) => pattern.test(slug));
   if (!rule?.methods.includes(method)) {
-    return new Response(JSON.stringify({ error: "Route not allowed" }), {
-      status: 403,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse({ error: "Route not allowed" }, 403);
   }
 
   const session = await auth();
   const sub = session?.user?.id;
 
   if (!sub) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
-  try {
-    // Solo cruza el sub opaco; Nest resuelve id interno y rol desde su BD.
-    const token = sign({ sub }, JWT_SECRET, { expiresIn: "1m" });
-    const hasBody = method !== "GET" && method !== "HEAD";
-    const body = hasBody ? await req.text() : undefined;
+  const limit = checkRateLimit(
+    `${sub}:${getClientIp(req)}`,
+    RATE_LIMIT,
+    RATE_LIMIT_WINDOW_MS
+  );
+  if (!limit.ok) {
+    return jsonResponse(
+      { error: "Too many requests" },
+      429,
+      { "Retry-After": String(limit.retryAfterSeconds) }
+    );
+  }
 
+  if (!BACKEND_URL) {
+    return jsonResponse({ error: "Backend not configured" }, 500);
+  }
+
+  const token = signUserToken(sub);
+  if (!token) {
+    return jsonResponse({ error: "Auth not configured" }, 500);
+  }
+
+  const hasBody = method !== "GET" && method !== "HEAD";
+  const body = hasBody ? await req.text() : undefined;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), BACKEND_TIMEOUT_MS);
+
+  try {
     const res = await fetch(`${BACKEND_URL}/${slug}`, {
       method,
       headers: {
@@ -51,17 +83,35 @@ async function proxy(req: Request, { params }: RouteContext) {
         Authorization: `Bearer ${token}`,
       },
       body,
+      signal: controller.signal,
     });
-    const data = await res.json().catch(() => null);
-    return new Response(JSON.stringify(data ?? { error: "Invalid backend response" }), {
+
+    if (res.status === 204 || res.status === 205 || res.status === 304 || method === "HEAD") {
+      return new Response(null, { status: res.status });
+    }
+
+    const contentType = res.headers.get("content-type") ?? "";
+    const text = await res.text();
+
+    if (contentType.includes("application/json")) {
+      try {
+        return jsonResponse(JSON.parse(text), res.status);
+      } catch {
+        return jsonResponse({ error: "Invalid backend response" }, 502);
+      }
+    }
+
+    return new Response(text, {
       status: res.status,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": contentType || "text/plain" },
     });
-  } catch {
-    return new Response(JSON.stringify({ error: "el servidor backend no esta levando brooo" }), {
-      status: 503,
-      headers: { "Content-Type": "application/json" },
-    });
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      return jsonResponse({ error: "Backend timeout" }, 504);
+    }
+    return jsonResponse({ error: "Backend unavailable" }, 502);
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

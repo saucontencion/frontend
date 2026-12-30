@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import ChatErrorBoundary from "./ChatErrorBoundary";
 import ChatSkeleton from "./ChatSkeleton";
 
 const ChatPeerShell = dynamic(() => import("./ChatPeerShell"), {
@@ -9,5 +10,9 @@ const ChatPeerShell = dynamic(() => import("./ChatPeerShell"), {
 });
 
 export default function ChatFeature() {
-  return <ChatPeerShell />;
+  return (
+    <ChatErrorBoundary>
+      <ChatPeerShell />
+    </ChatErrorBoundary>
+  );
 }

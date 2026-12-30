@@ -5,7 +5,14 @@ import ChatMessage from "@/componets/ChatMessage";
 import { useContextHook } from "@/context/socketPeer";
 
 export default function Chat() {
-  const { emitPData, peerOnData, ongoingCall, peerConnected, handleHungup } = useContextHook();
+  const {
+    emitPData,
+    peerOnData,
+    ongoingCall,
+    peerConnected,
+    handleHungup,
+    peerLoadError,
+  } = useContextHook();
 
   const messages = peerOnData ?? [];
   const callStatus =
@@ -41,6 +48,22 @@ export default function Chat() {
           )}
         </div>
       </div>
+
+      {peerLoadError && (
+        <div
+          className="alert alert-danger d-flex align-items-center justify-content-between flex-wrap gap-2"
+          role="alert"
+        >
+          <span>No se pudo cargar la llamada. Recargá la página.</span>
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            onClick={() => window.location.reload()}
+          >
+            Recargar
+          </button>
+        </div>
+      )}
 
       {!ongoingCall && (
         <div 

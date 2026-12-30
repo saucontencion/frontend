@@ -8,7 +8,7 @@
 
 ## Etapa E1 — Frontera y datos
 
-- [ ] T1.1 Documentar que NextAuth + Drizzle + Neon viven solo en el servidor Next (`src/db/`, `src/auth.ts`) y que el frontend nunca accede a la PostgreSQL de bienestar del backend; la API se consume por el BFF con JWT corto.
+- [x] T1.1 Documentar que NextAuth + Drizzle + Neon viven solo en el servidor Next (`src/db/`, `src/auth.ts`) y que el frontend nunca accede a la PostgreSQL de bienestar del backend; la API se consume por el BFF con JWT corto.
   - Verificación: `frontend/README.md` describe la frontera; `grep` sin `DATABASE_URL` de Nest ni conexiones directas a PostgreSQL del backend.
 - [ ] T1.2 Documentar la regla invitado vs autenticado en el frontend: catálogo público; juego en navegador con semilla/puntaje efímeros; sin scoring autoritativo en cliente; persistencia solo vía BFF autenticado; claim al registrarse.
   - Verificación: resumen en README/contratos; revisión contra `frontend/TODO/P10`.
@@ -26,4 +26,4 @@
 
 ## Cierre de etapa
 
-- [ ] Gate: `npm run lint` y `npm run build` verdes; sin acceso cruzado a BD ni lógica de negocio duplicada.
+- [x] Gate: `npm run lint` y `npm run build` verdes; sin acceso cruzado a BD ni lógica de negocio duplicada.

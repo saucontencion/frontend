@@ -17,9 +17,9 @@
 
 - [ ] T2.1 Definir cliente/fetch central contra `NEXT_PUBLIC_BACKEND_URL` con manejo de errores y cookies httpOnly.
   - Verificación: proxy/route handler devuelve datos de `/api/v1/health` (prueba manual).
-- [ ] T2.2 Mantener la identidad aislada en el frontend: NextAuth + Drizzle + Neon solo en servidor (`src/db/`, `drizzle.config.ts`, adapter de NextAuth). `DATABASE_URL` de Neon únicamente en variables de servidor; nunca `NEXT_PUBLIC_*` ni accesible desde el navegador o Nest. Sin conexión a la PostgreSQL de bienestar del backend.
+- [x] T2.2 Mantener la identidad aislada en el frontend: NextAuth + Drizzle + Neon solo en servidor (`src/db/`, `drizzle.config.ts`, adapter de NextAuth). `DATABASE_URL` de Neon únicamente en variables de servidor; nunca `NEXT_PUBLIC_*` ni accesible desde el navegador o Nest. Sin conexión a la PostgreSQL de bienestar del backend.
   - Verificación: `grep -R "NEXT_PUBLIC_.*DATABASE\|NEXT_PUBLIC_.*NEON"` sin restos; `DATABASE_URL` solo en código de servidor y `.env.example` (sin prefijo público); `npm run build` exit 0.
-- [ ] T2.3 Base del BFF de servicio: el route handler `/api/nestjs/[...slug]` valida la sesión NextAuth y emite un JWT corto firmado (`sub`, `exp` ~5 min) para Nest. Detalle completo (claims `iss`/`aud`, allowlist, borrado/exportación) en **P12**.
+- [x] T2.3 Base del BFF de servicio: el route handler `/api/nestjs/[...slug]` valida la sesión NextAuth y emite un JWT corto firmado (`sub`, `exp` ~5 min) para Nest. Detalle completo (claims `iss`/`aud`, allowlist, borrado/exportación) en **P12**.
   - Verificación: request autenticado llega a Nest con `Authorization` firmado y `sub`; request sin sesión → 401.
 - [x] T2.4 Indexar en `TODO/README.md` los TODO activos de auth (NextAuth/Neon) y archivar los que contradigan la arquitectura vigente (ver **P12** T1.3).
   - Verificación: `README.md` lista los TODO de auth vigentes; no hay instrucciones activas de login/signup o identidad en Nest.
@@ -28,4 +28,4 @@
 
 - [ ] T3.1 Actualizar `frontend/README.md` con stack, comandos y la frontera: identidad aislada en Neon (NextAuth + Drizzle), BFF emite token corto a Nest, sin acceso a la PostgreSQL del backend.
   - Verificación: README refleja estructura real y la frontera de datos.
-- [ ] T3.2 Gate: `npm run lint` y `npm run build` verdes.
+- [x] T3.2 Gate: `npm run lint` y `npm run build` verdes.

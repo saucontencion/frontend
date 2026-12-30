@@ -21,6 +21,7 @@
   - Verificación: prueba manual: sin sesión 401; token decodificado tiene `sub` y no email/role; `exp` ~5 min; firma verificable con la pública/secreto de Nest.
 - [ ] T2.2 Allowlist de rutas y métodos permitidos (incluir `/v1/me`, consentimientos, juegos, chat; excluir auth); timeouts, manejo de backend caído con error controlado y rate limit básico.
   - Verificación: ruta no permitida 403; backend caído devuelve error controlado (prueba manual).
+  - Nota: implementado con allowlist real (`cats`, `chat/*`); `/me` y juegos se agregan cuando existan en Nest. `iss`/`aud` ya se firman; falta que Nest los valide para cerrar la prueba cruzada.
 - [ ] T2.3 Nunca reenviar cookies de sesión NextAuth a Nest ni exponer Neon al navegador; logs sin tokens ni PII sensibles.
   - Verificación: revisión de headers enviados; `grep` de logs sin token/email.
 - [x] T2.4 Credencial de servicio para `POST /auth/sync`: firmar JWT interno EdDSA (`INTERNAL_JWT_PRIVATE_KEY` + `INTERNAL_JWT_KID`, TTL 30s, `scope: auth:sync`, header `Authorization: Bearer`) desde `src/lib/internal-jwt.ts`; usado en `src/auth.ts` y `src/app/api/register/route.ts`. Reemplaza `INTERNAL_SYNC_SECRET` / `x-internal-secret`.

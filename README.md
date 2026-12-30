@@ -20,6 +20,19 @@ npm run dev
 El backend NestJS debe estar corriendo y compartir la clave pública Ed25519 (`INTERNAL_JWT_PUBLIC_KEYS`) y `JWT_SECRET`.
 El frontend firma el JWT interno con `INTERNAL_JWT_PRIVATE_KEY` + `INTERNAL_JWT_KID`. Detalle (claims, variables, rotación y verificación): [`docs/JWT-INTERNO-BFF.md`](docs/JWT-INTERNO-BFF.md).
 
+## Proxy BFF y JWT de usuario hacia Nest
+
+Las llamadas del navegador al backend pasan por `/api/nestjs/[...slugArr]` y el handshake WebSocket de chat obtiene su token en `/api/chat/token`. Ambos usan el helper `src/lib/user-jwt.ts`:
+
+- **Algoritmo:** HS256 con `JWT_SECRET_nest` (debe ser igual a `JWT_SECRET` del backend; variable solo de servidor).
+- **Claims:** `sub` (id opaco de NextAuth/Neon), `iss: "frontend-bff"`, `aud: "nestjs-api"`, `iat`, `exp` a 300 s. Sin `email` ni `role`.
+- **Base URL:** `NEXT_PUBLIC_BACKEND_URL` ya incluye `/api/v1`; los slugs de la allowlist son relativos a esa base (ej. `chat/contacts`).
+- **Allowlist actual:** `GET cats`; `chat/directory` GET; `chat/contacts` GET/POST; `chat/contacts/:id/(block|unblock)` PATCH; `chat/consents` GET/POST. `me` y juegos se agregarán cuando existan en Nest.
+- **Protecciones:** sin sesión 401; ruta/método no permitido 403; rate limit 60 req/min por `sub` + IP (429 con `Retry-After`); timeout 10 s (504), red caída 502, configuración ausente 500; sin reenvío de cookies.
+- **Requisito backend:** Nest debe validar firma, `sub`, `iss` y `aud` en `AuthGuard` y `ChatGateway`.
+
+Detalle del token interno BFF → Nest: [`docs/JWT-INTERNO-BFF.md`](docs/JWT-INTERNO-BFF.md).
+
 ## Chat
 
 En `/chat` la sección de contactos usa el proxy BFF `/api/nestjs/chat/*` para listar usuarios, agregar contactos y gestionar consentimientos; la presencia y la señalización solo se habilitan entre pares con consentimiento mutuo y sin bloqueo. Los mensajes son P2P (SimplePeer) y no se persisten.

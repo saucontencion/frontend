@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+  const backendUrl = process.env.BACKEND_URL;
   const internalAuth = createInternalAuthHeader("auth:sync");
   if (!backendUrl || !internalAuth) {
     return json({ error: "Backend no configurado" }, 500);

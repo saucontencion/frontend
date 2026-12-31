@@ -18,5 +18,5 @@ El formulario de credenciales valida contra bcrypt en Nest, por lo que esas cuen
 - [x] Backend Nest: `InternalGuard` protege llamadas internas del BFF con JWT EdDSA (`Authorization: Bearer`, scope `auth:sync`); ver `backend/docs/JWT-INTERNO-BFF.md`. (`POST /auth/clear-password` quedó retirado.)
 
 ## 3. Pendiente externo (Blocker producción)
-- [ ] Verificar dominio en Resend (DNS SPF/DKIM) y configurar `EMAIL_FROM` en producción.
+- [x] Verificar dominio en Resend (DNS SPF/DKIM) y configurar `EMAIL_FROM` en producción (`Sauconten Cuentas <cuentas@sauconten.app>`).
   Hasta tener dominio, en local `onboarding@resend.dev` solo entrega al correo dueño de la cuenta Resend.

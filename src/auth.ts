@@ -20,7 +20,7 @@ class InvalidCredentialsError extends CredentialsSignin {
   code = "credenciales_invalidas";
 }
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
+const BACKEND_URL = process.env.BACKEND_URL;
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -146,7 +146,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter,
   providers: [
     ...authConfig.providers,
-    Resend({ from: "Acme <onboarding@resend.dev>" }),
+    Resend({
+      from: process.env.EMAIL_FROM ?? "Sauconten Cuentas <cuentas@sauconten.app>",
+    }),
     CredentialsProvider({
       name: "Credentials",
       credentials: {

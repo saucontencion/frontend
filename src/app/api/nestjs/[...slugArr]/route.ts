@@ -2,7 +2,7 @@ import { auth } from "@/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { signUserToken } from "@/lib/user-jwt";
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, "");
+const BACKEND_URL = process.env.BACKEND_URL?.replace(/\/+$/, "");
 
 const RATE_LIMIT = 60;
 const RATE_LIMIT_WINDOW_MS = 60_000;

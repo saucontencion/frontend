@@ -144,6 +144,29 @@ Regla: **si es efímero y de baja latencia → gateway WS separado; si es verdad
 - **`GET /auth/profile` demo (`zooup`)**: muta el rol a `zoo` y no se usa desde el frontend. → Eliminar.
 - **CRUD `/users` sin autenticación**: sin uso desde el frontend. → Proteger o eliminar.
 
+## Regla invitado vs autenticado en el frontend
+
+Aplica a juegos (P10) y cualquier feature lúdica:
+
+| Capacidad | Invitado | Autenticado |
+|---|---|---|
+| Catálogo | Público con caché (`GET /v1/games`) | Público con caché |
+| Partida | Ejecución en navegador con semilla y puntaje **efímeros** (memoria/`sessionStorage`) | Ejecución en navegador; resultado válido = respuesta de Nest |
+| Scoring | Presentacional, **no autoritativo**; el cliente no define reglas duplicadas | Nest recalcula; prevalece el score del servidor |
+| Persistencia | **Ninguna**: sin escrituras ni historial | Solo vía BFF `/api/nestjs/*` con sesión NextAuth |
+| Claim al registrarse | No aplica | `POST /v1/games/sessions/claim` con `Idempotency-Key` generada en cliente, una sola vez, reintento idempotente |
+
+- El invitado no envía datos personales ni crea historial; recargar pierde el estado.
+- El catálogo público no debe depender de una sesión: hoy `/api/nestjs/*` exige sesión, así que P10 deberá exponer una lectura pública (ruta server-side con caché o proxy público de solo lectura).
+- Reglas puras de scoring y contratos deben venir de `packages/domain` y `packages/contracts` compartidos; hasta que existan, el frontend no debe reimplementar scoring autoritativo (ver bloqueo en `TODO/P0-frontera-contratos.md` T2.1/T2.2).
+
+## Errores del cliente BFF y backend caído
+
+- `src/lib/api-client.ts` aplica timeout con `AbortController` (15 s por defecto), normaliza errores en `ApiError` (`status`, `data`, `retryAfterSeconds`) y distingue timeout (`408`), red caída (`0`) y errores HTTP del BFF (`401`, `403`, `429`, `500`, `502`, `504`).
+- El proxy corta contra Nest a los 10 s (`504 Backend timeout`) y traduce red caída a `502 Backend unavailable`; no reenvía cookies.
+- Los consumidores muestran el error en línea sin romper la app; el chat tiene error boundary aislado.
+- El invitado (juego en navegador) no depende del BFF, por lo que sigue operativo con backend caído; los flujos persistidos muestran error claro y conservan el estado local para reintentar.
+
 ## Prohibido (reglas permanentes)
 
 - **Next escribiendo datos de negocio en Drizzle/Neon** (`src/db/index.ts`): solo identidad.

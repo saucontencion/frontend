@@ -49,6 +49,21 @@ export default function Chat() {
         </div>
       </div>
 
+      <div
+        className="p-3 rounded-3 mb-3 small"
+        role="note"
+        aria-label="Aviso de privacidad del chat"
+        style={{
+          background: "rgba(79, 70, 229, 0.08)",
+          border: "1px solid rgba(79, 70, 229, 0.2)",
+          color: "var(--text-muted)",
+        }}
+      >
+        <span aria-hidden="true">🔒</span> Chat privado P2P: los mensajes no se
+        graban ni se almacenan en el servidor y no tienen historial; se pierden
+        al finalizar la llamada.
+      </div>
+
       {peerLoadError && (
         <div
           className="alert alert-danger d-flex align-items-center justify-content-between flex-wrap gap-2"

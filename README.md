@@ -44,4 +44,8 @@ cuyo usuario ya no exista en Neon. Contrato y flujo: [`docs/BORRADO-EXPORTACION-
 
 ## Chat
 
-En `/chat` la sección de contactos usa el proxy BFF `/api/nestjs/chat/*` para listar usuarios, agregar contactos y gestionar consentimientos; la presencia y la señalización solo se habilitan entre pares con consentimiento mutuo y sin bloqueo. Los mensajes son P2P (SimplePeer) y no se persisten.
+En `/chat` la sección de contactos usa el proxy BFF `/api/nestjs/chat/*` para listar usuarios, agregar contactos y gestionar consentimientos; la presencia y la señalización solo se habilitan entre pares con consentimiento mutuo y sin bloqueo.
+
+- **Carga perezosa:** la UI de chat y `simple-peer`/`RTCPeerConnection` se cargan de forma perezosa (`dynamic` con `ssr: false`) solo al entrar a `/chat`, en un chunk separado del bundle global.
+- **Sin historial en el MVP:** los mensajes viajan solo por el DataChannel P2P entre los dos participantes; no se graban, no se almacenan en el servidor ni en logs y se pierden al finalizar la llamada. El chat muestra un aviso visible de privacidad.
+- **Señalización:** el handshake WebSocket usa un token corto obtenido de `/api/chat/token`; el cliente lo renueva antes de expirar y ante errores de conexión, y si no hay sesión (401) no se conecta ni reintenta.

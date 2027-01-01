@@ -17,6 +17,41 @@ const SOCKET_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/api\/v1\/?$/, "") ||
   undefined;
 
+const TOKEN_REFRESH_MARGIN_MS = 30_000;
+const TOKEN_REFRESH_FALLBACK_MS = 270_000;
+const TOKEN_REFRESH_RETRY_MS = 15_000;
+
+type ChatTokenResult = { token: string } | { unauthorized: true };
+
+async function fetchChatToken(): Promise<ChatTokenResult> {
+  const res = await fetch("/api/chat/token", { cache: "no-store" });
+  if (res.status === 401 || res.status === 403) {
+    return { unauthorized: true };
+  }
+  if (!res.ok) {
+    throw new Error(`token de chat: HTTP ${res.status}`);
+  }
+  const data = (await res.json()) as { token?: unknown };
+  if (typeof data?.token !== "string" || !data.token) {
+    throw new Error("token de chat inválido");
+  }
+  return { token: data.token };
+}
+
+function getTokenExpiryMs(token: string): number | null {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const padded =
+      normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+    const parsed = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof parsed.exp === "number" ? parsed.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
 // Config de ICE para redes reales (STUN/TURN) configurable por entorno.
 const splitUrls = (value?: string) =>
   (value ?? "")
@@ -394,16 +429,18 @@ export const ContextProvider = (props: { children: ReactNode }) => {
 
     const initializeSocket = async () => {
       try {
-        const res = await fetch("/api/chat/token", { cache: "no-store" });
-        if (!res.ok) {
+        const result = await fetchChatToken();
+        if ("unauthorized" in result) {
           console.log("sin sesión: no se conecta al signaling");
           return;
         }
-        const { token } = await res.json();
         // Evita crear dos sockets con el doble montaje de StrictMode o si
         // otro efecto ya inicializó la conexión mientras se pedía el token.
         if (cancelled || socketRef.current) return;
-        const socketInstance = io(SOCKET_URL, { auth: { token } });
+        const socketInstance = io(SOCKET_URL, {
+          auth: { token: result.token },
+          autoConnect: false,
+        });
 
         socketRef.current = socketInstance;
         createdSocket = socketInstance;
@@ -429,8 +466,82 @@ export const ContextProvider = (props: { children: ReactNode }) => {
   useEffect(() => {
     if (!socket) return;
 
+    let stopped = false;
+    let refreshing = false;
+    let connectFailures = 0;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const clearTimers = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      refreshTimer = undefined;
+      reconnectTimer = undefined;
+    };
+
+    const stopForUnauthorized = () => {
+      stopped = true;
+      clearTimers();
+      socket.io.reconnection(false);
+      socket.disconnect();
+      setIsSocketConnected(false);
+      setOnlineUsers(null);
+      if (socketRef.current === socket) socketRef.current = null;
+      setSocket((current) => (current === socket ? null : current));
+    };
+
+    function scheduleRefresh(token: string) {
+      if (stopped) return;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      const expMs = getTokenExpiryMs(token);
+      const delay =
+        expMs !== null
+          ? Math.max(
+              5_000,
+              expMs - Date.now() - TOKEN_REFRESH_MARGIN_MS,
+            )
+          : TOKEN_REFRESH_FALLBACK_MS;
+      refreshTimer = setTimeout(() => {
+        void refreshToken(false);
+      }, delay);
+    }
+
+    async function refreshToken(reconnectAfter: boolean) {
+      if (!socket || stopped || refreshing) return;
+      refreshing = true;
+      try {
+        const result = await fetchChatToken();
+        if (stopped) return;
+        if ("unauthorized" in result) {
+          stopForUnauthorized();
+          return;
+        }
+        socket.auth = { token: result.token };
+        scheduleRefresh(result.token);
+        if (reconnectAfter && !socket.connected && !socket.active) {
+          socket.connect();
+        }
+      } catch (err) {
+        if (stopped) return;
+        console.warn("no se pudo renovar token de signaling", err);
+        if (refreshTimer) clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          void refreshToken(reconnectAfter);
+        }, TOKEN_REFRESH_RETRY_MS);
+      } finally {
+        refreshing = false;
+      }
+    }
+
     const onConnect = () => {
+      connectFailures = 0;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = undefined;
+      }
       setIsSocketConnected(true);
+      const auth = socket.auth as { token?: string } | undefined;
+      if (auth?.token) scheduleRefresh(auth.token);
       console.log("CONNECTED AL SOCKET");
     };
 
@@ -439,8 +550,28 @@ export const ContextProvider = (props: { children: ReactNode }) => {
       console.log("DISCONNECTED");
     };
 
+    const onConnectError = (err: Error) => {
+      setIsSocketConnected(false);
+      console.warn("error de conexión al signaling", err?.message);
+      connectFailures += 1;
+      const delay = Math.min(
+        30_000,
+        1_000 * 2 ** Math.min(connectFailures - 1, 4),
+      );
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      // Renueva el token antes de que Socket.IO reintente con el viejo.
+      reconnectTimer = setTimeout(() => {
+        void refreshToken(true);
+      }, delay);
+    };
+
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
+    socket.on("connect_error", onConnectError);
+
+    const initialAuth = socket.auth as { token?: string } | undefined;
+    if (initialAuth?.token) scheduleRefresh(initialAuth.token);
+
     if (socket.connected) {
       onConnect();
     } else {
@@ -448,8 +579,11 @@ export const ContextProvider = (props: { children: ReactNode }) => {
     }
 
     return () => {
+      stopped = true;
+      clearTimers();
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);
+      socket.off("connect_error", onConnectError);
     };
   }, [socket]);
 

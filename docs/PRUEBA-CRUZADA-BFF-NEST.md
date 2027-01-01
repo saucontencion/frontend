@@ -41,7 +41,7 @@ Fecha: 2026-12-29. Frontend `:3000`, backend `:8001`. Secreto verificado igual e
 
 - [x] Sin sesión: `GET /api/nestjs/cats`, `GET /api/nestjs/chat/contacts` → `401` JSON (middleware/handler).
 - [x] Fuera de allowlist con sesión: `GET /api/nestjs/users` → `403`.
-- [x] Método no permitido con sesión: `POST /api/nestjs/cats` → `403`; `DELETE /api/nestjs/cats` → `405` (Next no exporta handler DELETE).
+- [x] Método no permitido con sesión: `POST /api/nestjs/cats` → `403`; `DELETE /api/nestjs/cats` → `403` (método fuera de la allowlist; el handler `DELETE` existe para `me`).
 - [x] Rutas válidas con sesión contra Nest real: `GET /api/nestjs/chat/contacts` y `/chat/directory` → `200` (confirma que Nest acepta el token del proxy).
 - [x] Respuestas backend (mock): `204` sin cuerpo; `text/plain` reenviado con su `Content-Type`; JSON inválido → `502 {"error":"Invalid backend response"}`; JSON válido → `200`.
 - [x] Backend lento (>10 s): `POST /api/nestjs/chat/contacts` → `504 {"error":"Backend timeout"}` (~10 s).
@@ -56,4 +56,4 @@ Fecha: 2026-12-29. Frontend `:3000`, backend `:8001`. Secreto verificado igual e
 ## Limpieza
 
 - Usuario temporal de prueba eliminado de Neon (`user`, `verificationToken`) y de Nest (`user` por `authSub`).
-- Nota: `/me` y juegos se agregan a `ALLOWED_ROUTES` cuando existan en Nest.
+- Nota: `me` (`DELETE`) y `me/export` (`GET`) ya están en `ALLOWED_ROUTES`; juegos se agregan cuando existan en Nest.

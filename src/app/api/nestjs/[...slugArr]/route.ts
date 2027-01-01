@@ -15,6 +15,8 @@ const ALLOWED_ROUTES: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^chat\/contacts$/, methods: ["GET", "POST"] },
   { pattern: /^chat\/contacts\/\d+\/(block|unblock)$/, methods: ["PATCH"] },
   { pattern: /^chat\/consents$/, methods: ["GET", "POST"] },
+  { pattern: /^me$/, methods: ["DELETE"] },
+  { pattern: /^me\/export$/, methods: ["GET"] },
 ];
 
 type RouteContext = { params: Promise<{ slugArr: string[] }> };
@@ -118,3 +120,4 @@ async function proxy(req: Request, { params }: RouteContext) {
 export const GET = proxy;
 export const POST = proxy;
 export const PATCH = proxy;
+export const DELETE = proxy;

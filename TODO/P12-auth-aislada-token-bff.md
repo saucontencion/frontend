@@ -8,10 +8,12 @@
 
 ## Etapa E1 — Aislamiento NextAuth/Neon
 
-- [ ] T1.1 Mantener NextAuth + Drizzle + Neon solo en servidor (`src/auth.ts`, `src/db/`, `drizzle.config.ts`); `DATABASE_URL` de Neon sólo en variables de servidor (sin `NEXT_PUBLIC_*`); sin acceso a la PostgreSQL de Nest.
+- [x] T1.1 Mantener NextAuth + Drizzle + Neon solo en servidor (`src/auth.ts`, `src/db/`, `drizzle.config.ts`); `DATABASE_URL` de Neon sólo en variables de servidor (sin `NEXT_PUBLIC_*`); sin acceso a la PostgreSQL de Nest.
   - Verificación: `grep -R "NEXT_PUBLIC_.*DATABASE\|NEXT_PUBLIC_.*NEON"` sin restos; build no expone la variable; revisión de bundle/edge.
-- [ ] T1.2 Exponer `session.user.id` (`sub` estable desde Neon) en el callback `session` de NextAuth; registro/login/logout/recuperación siguen en NextAuth y no se delegan a Nest.
+  - Nota: `DATABASE_URL` solo en `src/db/index.ts`, `drizzle.config.ts` y `.env.example` (servidor); `src/db` y `src/auth.ts` solo se importan desde rutas/componentes de servidor; `auth.config.ts` sin DB ni providers Node (usado por middleware edge); `grep` en `.next/static` sin `DATABASE_URL`/Neon/`postgresql://`; `npm run lint` y `npm run build` (con env de servidor) verdes; `tsc --noEmit` verde.
+- [x] T1.2 Exponer `session.user.id` (`sub` estable desde Neon) en el callback `session` de NextAuth; registro/login/logout/recuperación siguen en NextAuth y no se delegan a Nest.
   - Verificación: la sesión devuelve `id`; flujos de auth de NextAuth verificados manualmente sin llamadas a Nest.
+  - Nota: callback `session` asigna `session.user.id = token?.sub ?? user?.id` y `src/types/next-auth.d.ts` declara `Session.user.id: string`; providers Credentials, Google y Resend definidos en `src/auth.ts`/`src/auth.config.ts`; Nest solo recibe `/auth/sync` tras autenticar (no valida credenciales ni emite sesión); `tsc --noEmit` y build verdes.
 - [x] T1.3 Revisar/archivar los TODO de auth obsoletos del frontend (`authNextV5.TODO.md`, `authPendientes.TODO.md`) e indexar los vigentes en `frontend/TODO/README.md`.
   - Verificación: README sin TODO activo que contradiga NextAuth/Neon; obsoletos archivados o marcados.
 

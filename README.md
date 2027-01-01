@@ -2,6 +2,36 @@
 
 Frontend Next.js con autenticación (credenciales, Google y Resend/magic link) contra un backend NestJS.
 
+## Stack
+
+- **Next.js 15.2.8** + React 19 + TypeScript.
+- **Auth.js/NextAuth v5** + Drizzle ORM + Neon (solo identidad, servidor).
+- **Tailwind CSS 3.4** (PostCSS + Autoprefixer) para utilidades nuevas; `preflight` desactivado para convivir con Bootstrap 5 y los estilos/tokens de `src/app/globals.css`.
+- **Lucide React** para íconos.
+- **React Hook Form** + **Zod** para formularios y validación.
+- **Bootstrap 5** y CSS global existente como base visual heredada.
+
+## Estructura
+
+- `src/app/`: páginas y route handlers; BFF en `src/app/api/nestjs/[...slugArr]/route.ts`.
+- `src/components/` y `src/features/`: UI y funcionalidades (chat, contactos, etc.).
+- `src/lib/`: utilidades de servidor/cliente; cliente fetch central en `src/lib/api-client.ts`.
+- `src/db/`: esquema Drizzle y conexión Neon (solo servidor).
+- `src/providers/`, `src/context/`: providers de sesión, tema y sockets.
+- `tailwind.config.ts` y `postcss.config.js`: configuración de Tailwind.
+- `docs/` y `TODO/`: contratos, frontera y tareas.
+
+## Comandos
+
+```bash
+cp .env.example .env.local
+npm install
+npm run dev      # desarrollo en http://localhost:3000
+npm run lint     # ESLint / next lint
+npm run build    # build de producción (gate de cierre)
+npm run start    # servir build de producción
+```
+
 ## Bases de datos (regla obligatoria)
 
 Este repo usa **Neon/PostgreSQL solo para NextAuth/Auth.js** (`user`, `account`, `session`, `verificationToken`).
@@ -22,7 +52,7 @@ El frontend firma el JWT interno con `INTERNAL_JWT_PRIVATE_KEY` + `INTERNAL_JWT_
 
 ## Proxy BFF y JWT de usuario hacia Nest
 
-Las llamadas del navegador al backend pasan por `/api/nestjs/[...slugArr]` y el handshake WebSocket de chat obtiene su token en `/api/chat/token`. Ambos usan el helper `src/lib/user-jwt.ts`:
+Las llamadas del navegador al backend pasan por `/api/nestjs/[...slugArr]` y el handshake WebSocket de chat obtiene su token en `/api/chat/token`. El cliente central `src/lib/api-client.ts` (`apiFetch`/`nestApi`) envía `credentials: "include"` para que viaje la cookie de sesión httpOnly de NextAuth (nunca se lee ni se guarda en JavaScript), aplica timeout y normaliza errores con `ApiError`; lo usan `ContactsManager` y `dashboard`. Ambos usan el helper `src/lib/user-jwt.ts`:
 
 - **Algoritmo:** HS256 con `JWT_SECRET_nest` (debe ser igual a `JWT_SECRET` del backend; variable solo de servidor).
 - **Claims:** `sub` (id opaco de NextAuth/Neon), `iss: "frontend-bff"`, `aud: "nestjs-api"`, `iat`, `exp` a 300 s. Sin `email` ni `role`.

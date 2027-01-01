@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { userExists } from "@/lib/active-user";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { signUserToken } from "@/lib/user-jwt";
 
@@ -15,8 +16,6 @@ const ALLOWED_ROUTES: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^chat\/contacts$/, methods: ["GET", "POST"] },
   { pattern: /^chat\/contacts\/\d+\/(block|unblock)$/, methods: ["PATCH"] },
   { pattern: /^chat\/consents$/, methods: ["GET", "POST"] },
-  { pattern: /^me$/, methods: ["DELETE"] },
-  { pattern: /^me\/export$/, methods: ["GET"] },
 ];
 
 type RouteContext = { params: Promise<{ slugArr: string[] }> };
@@ -60,6 +59,10 @@ async function proxy(req: Request, { params }: RouteContext) {
       429,
       { "Retry-After": String(limit.retryAfterSeconds) }
     );
+  }
+
+  if (!(await userExists(sub))) {
+    return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
   if (!BACKEND_URL) {

@@ -8,9 +8,50 @@ import { eq } from "drizzle-orm";
 
 const DELETE_RATE_LIMIT = 5;
 const DELETE_RATE_WINDOW_MS = 60_000;
+const SESSION_COOKIE_NAMES = [
+  "authjs.session-token",
+  "__Secure-authjs.session-token",
+] as const;
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
+}
+
+function expiredSessionCookies(cookieHeader: string | null): string[] {
+  const names = new Set<string>(SESSION_COOKIE_NAMES);
+
+  if (cookieHeader) {
+    for (const part of cookieHeader.split(";")) {
+      const name = part.split("=", 1)[0]?.trim();
+      if (!name) continue;
+      for (const base of SESSION_COOKIE_NAMES) {
+        if (name.startsWith(`${base}.`) && /^\d+$/.test(name.slice(base.length + 1))) {
+          names.add(name);
+        }
+      }
+    }
+  }
+
+  return [...names].map((name) => {
+    const attrs = [
+      `${name}=`,
+      "Path=/",
+      "Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+      "Max-Age=0",
+      "HttpOnly",
+      "SameSite=Lax",
+    ];
+    if (name.startsWith("__Secure-")) {
+      attrs.push("Secure");
+    }
+    return attrs.join("; ");
+  });
+}
+
+function nestErrorHeaders(retryAfterSeconds?: number) {
+  return retryAfterSeconds !== undefined
+    ? { "Retry-After": String(retryAfterSeconds) }
+    : undefined;
 }
 
 export async function POST(req: Request) {
@@ -35,6 +76,26 @@ export async function POST(req: Request) {
         headers: { "Retry-After": String(limit.retryAfterSeconds) },
       }
     );
+  }
+
+  let dbUser: { email: string | null } | undefined;
+  try {
+    [dbUser] = await db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, sub))
+      .limit(1);
+  } catch {
+    logAccountAudit("account.delete", {
+      sub,
+      outcome: "failed",
+      step: "neon",
+    });
+    return Response.json({ error: "Database unavailable" }, { status: 500 });
+  }
+
+  if (!dbUser) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   let confirmation: unknown;
@@ -64,15 +125,25 @@ export async function POST(req: Request) {
       outcome: "failed",
       step: "nest",
     });
-    return Response.json({ error: nest.error }, { status: nest.status });
+    return Response.json(
+      { error: nest.error },
+      {
+        status: nest.status,
+        headers:
+          nest.status === 429
+            ? nestErrorHeaders(nest.retryAfterSeconds)
+            : undefined,
+      }
+    );
   }
 
   // 2) Después Neon: credenciales/identidad y tokens de verificación (sin huérfanos).
   // `account` se borra en cascada por FK a `user.id`.
+  const emailForTokens = dbUser.email ?? email;
   try {
     await db
       .delete(verificationTokens)
-      .where(eq(verificationTokens.identifier, normalizeEmail(email)));
+      .where(eq(verificationTokens.identifier, normalizeEmail(emailForTokens)));
     await db.delete(users).where(eq(users.id, sub));
   } catch {
     logAccountAudit("account.delete", {
@@ -88,5 +159,10 @@ export async function POST(req: Request) {
 
   logAccountAudit("account.delete", { sub, outcome: "completed" });
 
-  return new Response(null, { status: 204 });
+  const headers = new Headers();
+  for (const cookie of expiredSessionCookies(req.headers.get("cookie"))) {
+    headers.append("Set-Cookie", cookie);
+  }
+
+  return new Response(null, { status: 204, headers });
 }

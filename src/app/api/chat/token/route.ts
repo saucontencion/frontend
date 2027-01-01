@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { userExists } from "@/lib/active-user";
 import { signUserToken } from "@/lib/user-jwt";
 
 // Emite un JWT efímero { sub } para el handshake del gateway WS de Nest.
@@ -7,7 +8,7 @@ export async function GET() {
   const session = await auth();
   const sub = session?.user?.id;
 
-  if (!sub) {
+  if (!sub || !(await userExists(sub))) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 

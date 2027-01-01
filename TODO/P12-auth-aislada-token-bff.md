@@ -21,7 +21,7 @@
   - Verificación: prueba manual: sin sesión 401; token decodificado tiene `sub` y no email/role; `exp` ~5 min; firma verificable con la pública/secreto de Nest.
 - [x] T2.2 Allowlist de rutas y métodos permitidos (incluir `/v1/me`, consentimientos, juegos, chat; excluir auth); timeouts, manejo de backend caído con error controlado y rate limit básico.
   - Verificación: ruta no permitida 403; backend caído devuelve error controlado (prueba manual).
-  - Nota: implementado con allowlist real (`cats`, `chat/*`, `me` DELETE, `me/export` GET); juegos se agregan a `ALLOWED_ROUTES` cuando existan en Nest. Nest ya valida firma HS256, `sub`, `iss` y `aud`; ver `docs/PRUEBA-CRUZADA-BFF-NEST.md`.
+  - Nota: implementado con allowlist real (`cats`, `chat/*`); `me` DELETE y `me/export` GET no están en el proxy público, solo se invocan server-side desde `/api/account/*` con `callNestAsUser` (slug tipado `"me" | "me/export"`). Juegos se agregan a `ALLOWED_ROUTES` cuando existan en Nest. Nest ya valida firma HS256, `sub`, `iss` y `aud`; ver `docs/PRUEBA-CRUZADA-BFF-NEST.md`.
 - [x] T2.3 Nunca reenviar cookies de sesión NextAuth a Nest ni exponer Neon al navegador; logs sin tokens ni PII sensibles.
   - Verificación: revisión de headers enviados; `grep` de logs sin token/email.
 - [x] T2.4 Credencial de servicio para `POST /auth/sync`: firmar JWT interno EdDSA (`INTERNAL_JWT_PRIVATE_KEY` + `INTERNAL_JWT_KID`, TTL 30s, `scope: auth:sync`, header `Authorization: Bearer`) desde `src/lib/internal-jwt.ts`; usado en `src/auth.ts` y `src/app/api/register/route.ts`. Reemplaza `INTERNAL_SYNC_SECRET` / `x-internal-secret`.
@@ -31,7 +31,7 @@
 
 - [x] T3.1 Borrado de cuenta orquestado: Next elimina identidad/credenciales en Neon y solicita a Nest borrar/anonimizar datos de bienestar por `user_subject` (con confirmación y auditoría); la exportación combina ambas fuentes para el usuario.
   - Verificación: e2e/plan de borrado en dos bases; sin huérfanos; audit log sin PII innecesaria.
-  - Nota: implementado `/api/account/export`, `/api/account/delete`, allowlist `me` (`DELETE`) y `me/export` (`GET`), UI en `/perfil-privado`; contrato y flujo en `docs/BORRADO-EXPORTACION-CUENTA.md`. Verificado con backend mock (JWT/claims, 2xx/204, sin cookies) y `lint`/`build` verdes; el e2e real requiere que Nest implemente `DELETE /v1/me` (idempotente) y `GET /v1/me/export`.
+  - Nota: implementado `/api/account/export` y `/api/account/delete` (llamadas server-side tipadas a Nest `me` DELETE y `me/export` GET, fuera del proxy público), revalidación `userExists` en `/api/nestjs/*` y `/api/chat/token`, expiración de cookies de sesión al borrar, UI en `/perfil-privado`; contrato y flujo en `docs/BORRADO-EXPORTACION-CUENTA.md`. Verificado con backend mock (JWT/claims, 2xx/204, sin cookies) y `lint`/`build` verdes; el e2e real requiere que Nest implemente `DELETE /v1/me` (idempotente), `GET /v1/me/export` y rechace `sub` inexistente también para JWTs ya emitidos.
 - [x] T3.2 Documentar en `frontend/README.md` el esquema de token, variables (`JWT_BFF_*`) y la frontera de identidad.
   - Verificación: README actualizado y alineado con backend Prompt 3 (variables reales: `JWT_SECRET_nest` y `NEXT_PUBLIC_BACKEND_URL`; ver `README.md`).
 

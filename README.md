@@ -27,8 +27,8 @@ Las llamadas del navegador al backend pasan por `/api/nestjs/[...slugArr]` y el 
 - **Algoritmo:** HS256 con `JWT_SECRET_nest` (debe ser igual a `JWT_SECRET` del backend; variable solo de servidor).
 - **Claims:** `sub` (id opaco de NextAuth/Neon), `iss: "frontend-bff"`, `aud: "nestjs-api"`, `iat`, `exp` a 300 s. Sin `email` ni `role`.
 - **Base URL:** `BACKEND_URL` ya incluye `/api/v1`; los slugs de la allowlist son relativos a esa base (ej. `chat/contacts`). El cliente (Socket.IO) la recibe como `NEXT_PUBLIC_BACKEND_URL` vía `next.config.js`.
-- **Allowlist actual:** `GET cats`; `chat/directory` GET; `chat/contacts` GET/POST; `chat/contacts/:id/(block|unblock)` PATCH; `chat/consents` GET/POST; `me` DELETE; `me/export` GET. Juegos se agregarán cuando existan en Nest.
-- **Protecciones:** sin sesión 401; ruta/método no permitido 403; rate limit 60 req/min por `sub` + IP (429 con `Retry-After`); timeout 10 s (504), red caída 502, configuración ausente 500; sin reenvío de cookies.
+- **Allowlist actual:** `GET cats`; `chat/directory` GET; `chat/contacts` GET/POST; `chat/contacts/:id/(block|unblock)` PATCH; `chat/consents` GET/POST. `me` DELETE y `me/export` GET **no** están en el proxy público: solo se llaman server-side desde `/api/account/*` mediante `callNestAsUser` (slug tipado). Juegos se agregarán cuando existan en Nest.
+- **Protecciones:** sin sesión 401; usuario borrado en Neon 401 (se revalida `userExists` en `/api/nestjs/*` y `/api/chat/token`); ruta/método no permitido 403; rate limit 60 req/min por `sub` + IP (429 con `Retry-After`); timeout 10 s (504), red caída 502, configuración ausente 500, `429` de Nest propagado con `Retry-After` en `/api/account/*`; sin reenvío de cookies.
 - **Validación backend:** Nest exige firma HS256, `sub`, `iss: "frontend-bff"` y `aud: "nestjs-api"` en `AuthGuard` y `ChatGateway` (`src/auth/user-token.constants.ts`).
 - **Prueba cruzada:** checklist y resultados en [`docs/PRUEBA-CRUZADA-BFF-NEST.md`](docs/PRUEBA-CRUZADA-BFF-NEST.md).
 
@@ -39,7 +39,8 @@ Detalle del token interno BFF → Nest: [`docs/JWT-INTERNO-BFF.md`](docs/JWT-INT
 Desde `/perfil-privado` el usuario exporta sus datos (`GET /api/account/export`) o borra su cuenta
 (`POST /api/account/delete` con confirmación por email). El borrado coordina ambas bases:
 primero Nest (`DELETE /me`, idempotente por `sub`) y después Neon (identidad/credenciales),
-con auditoría sin PII. Contrato y flujo: [`docs/BORRADO-EXPORTACION-CUENTA.md`](docs/BORRADO-EXPORTACION-CUENTA.md).
+con auditoría sin PII; al completar expira las cookies de sesión NextAuth y el BFF rechaza sesiones
+cuyo usuario ya no exista en Neon. Contrato y flujo: [`docs/BORRADO-EXPORTACION-CUENTA.md`](docs/BORRADO-EXPORTACION-CUENTA.md).
 
 ## Chat
 

@@ -3,6 +3,8 @@ import { signUserToken } from "./user-jwt";
 const BACKEND_URL = process.env.BACKEND_URL?.replace(/\/+$/, "");
 const BACKEND_TIMEOUT_MS = 10_000;
 
+export type NestUserSlug = "me" | "me/export";
+
 export type NestUserCallResult =
   | { ok: true; status: number; data: unknown }
   | {
@@ -10,13 +12,23 @@ export type NestUserCallResult =
       status: number;
       error: string;
       upstreamStatus?: number;
+      retryAfterSeconds?: number;
     };
+
+function parseRetryAfter(value: string | null): number | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  const timestamp = Date.parse(trimmed);
+  if (Number.isNaN(timestamp)) return undefined;
+  return Math.max(0, Math.ceil((timestamp - Date.now()) / 1000));
+}
 
 // Llamada servidor-a-servidor a Nest con el JWT corto del BFF.
 // No reenvía cookies de sesión ni expone el token fuera del servidor.
 export async function callNestAsUser(
   sub: string,
-  slug: string,
+  slug: NestUserSlug,
   method: "GET" | "DELETE",
   body?: unknown
 ): Promise<NestUserCallResult> {
@@ -45,15 +57,17 @@ export async function callNestAsUser(
     });
 
     if (res.status === 204 || res.status === 205) {
-      if (!res.ok) {
-        return {
-          ok: false,
-          status: 502,
-          error: "Backend rejected request",
-          upstreamStatus: res.status,
-        };
-      }
       return { ok: true, status: res.status, data: null };
+    }
+
+    if (res.status === 429) {
+      return {
+        ok: false,
+        status: 429,
+        error: "Too many requests",
+        upstreamStatus: res.status,
+        retryAfterSeconds: parseRetryAfter(res.headers.get("retry-after")),
+      };
     }
 
     const contentType = res.headers.get("content-type") ?? "";

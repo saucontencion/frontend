@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "verify:api-client": "node scripts/verify-api-client.mjs"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.8.0",

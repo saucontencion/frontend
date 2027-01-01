@@ -72,10 +72,37 @@ primero Nest (`DELETE /me`, idempotente por `sub`) y después Neon (identidad/cr
 con auditoría sin PII; al completar expira las cookies de sesión NextAuth y el BFF rechaza sesiones
 cuyo usuario ya no exista en Neon. Contrato y flujo: [`docs/BORRADO-EXPORTACION-CUENTA.md`](docs/BORRADO-EXPORTACION-CUENTA.md).
 
-## Chat
+## Chat y realtime (P11)
 
 En `/chat` la sección de contactos usa el proxy BFF `/api/nestjs/chat/*` para listar usuarios, agregar contactos y gestionar consentimientos; la presencia y la señalización solo se habilitan entre pares con consentimiento mutuo y sin bloqueo.
 
-- **Carga perezosa:** la UI de chat y `simple-peer`/`RTCPeerConnection` se cargan de forma perezosa (`dynamic` con `ssr: false`) solo al entrar a `/chat`, en un chunk separado del bundle global.
-- **Sin historial en el MVP:** los mensajes viajan solo por el DataChannel P2P entre los dos participantes; no se graban, no se almacenan en el servidor ni en logs y se pierden al finalizar la llamada. El chat muestra un aviso visible de privacidad.
-- **Señalización:** el handshake WebSocket usa un token corto obtenido de `/api/chat/token`; el cliente lo renueva antes de expirar y ante errores de conexión, y si no hay sesión (401) no se conecta ni reintenta.
+- **Carga perezosa:** la UI de chat y `simple-peer`/`RTCPeerConnection` se cargan de forma perezosa (`dynamic` con `ssr: false`) solo al entrar a `/chat`, en un chunk separado del bundle global (`src/features/chat/ChatFeature.tsx`); `simple-peer` se importa dinámicamente dentro de `src/context/socketPeer.tsx`.
+- **Sin historial en el MVP:** los mensajes viajan solo por el DataChannel P2P entre los dos participantes; no se graban, no se almacenan en el servidor ni en logs y se pierden al finalizar la llamada. El chat muestra un aviso visible de privacidad (`role="note"`).
+- **Señalización autenticada:** el handshake WebSocket usa un token corto obtenido de `/api/chat/token` (JWT firmado por el BFF a partir de la sesión NextAuth); el cliente lo renueva antes de expirar y ante errores de conexión, y si no hay sesión (401/403) no se conecta ni reintenta. Sin `server/server.mts` propio.
+- **Revisión P0 contra `TODO/P11-realtime-chat-ui.md`:** coincide con P11 T1.1, T1.2, T1.3, T2.3 y T3.2; quedan abiertos en P11 la prueba manual en dos navegadores con TURN (T2.1, T2.2, T3.1).
+
+## Juegos: invitado vs autenticado (P0 T1.2 / P10)
+
+Contrato de frontera que debe cumplir la feature de juegos (`TODO/P10-juegos-frontend.md`); la feature todavía no está implementada en `src/features/games`.
+
+| Aspecto | Invitado (sin sesión) | Autenticado |
+|---|---|---|
+| Catálogo | Público (`GET /v1/games`) con caché; la ruta debe funcionar sin sesión | Mismo catálogo |
+| Ejecución | En el navegador: semilla y estado/puntaje efímeros en memoria/`sessionStorage` | Igual, pero el resultado válido es el que devuelve Nest |
+| Scoring | Puntaje solo presentacional; el cliente nunca es autoridad | Nest recalcula al persistir; prevalece el score del servidor |
+| Persistencia | Ninguna: sin escrituras al servidor ni historial | Solo vía BFF autenticado (`/api/nestjs/*`) con sesión NextAuth |
+| Claim | No aplica | Tras registro/login, `POST /v1/games/sessions/claim` con `Idempotency-Key` estable y reintento idempotente |
+
+- **Regla:** si se pierde o falsifica y cambia la verdad del juego, es de Nest/Postgres; el navegador solo ejecuta estado efímero. Ver [`docs/frontera.md`](docs/frontera.md).
+- **Pendiente P10:** el catálogo público requerirá una vía de lectura pública (hoy el proxy `/api/nestjs/*` y el middleware exigen sesión) y las reglas puras compartidas llegarán vía `packages/domain` (bloqueado, ver P0 T2.1/T2.2).
+
+## Errores del cliente BFF y backend caído (P0 T2.3)
+
+`src/lib/api-client.ts` centraliza el acceso del navegador al BFF:
+
+- **Timeout:** `apiFetch` usa `AbortController` con 15 s por defecto (`timeoutMs` configurable); al vencer lanza `ApiError` con `status: 408` y mensaje `La solicitud tardó demasiado. Intenta de nuevo.` El proxy servidor corta a los 10 s y responde `504 Backend timeout`, por lo que el 504 llega antes que el timeout del cliente.
+- **Red caída / `fetch` rechazado:** `ApiError` con `status: 0` y mensaje `No se pudo conectar con el servidor. Revisa tu conexión.`
+- **Errores HTTP:** `ApiError` conserva `status`, `data`, `retryAfterSeconds` y extrae `message`/`error` del JSON del BFF (`401 Unauthorized`, `403 Route not allowed`, `429 Too many requests`, `500 Backend/Auth not configured`, `502 Backend unavailable`, `504 Backend timeout`).
+- **Fallback en UI:** los consumidores actuales (`ContactsManager`, `dashboard`) capturan el error y muestran un aviso en línea sin romper la página; el chat tiene `ChatErrorBoundary` aislado.
+- **Parte invitado:** el juego invitado no depende del BFF (estado local en navegador), por lo que un backend caído no lo bloquea. La prueba end-to-end de ese fallback queda pendiente junto con la implementación de P10 (T3.3).
+- **Verificación:** `npm run verify:api-client` (timeout, red caída, 504, 429 con `Retry-After`, éxito con `credentials: "include"` y fallback estático de consumidores), más `npm run lint` y `npm run build`.

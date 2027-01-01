@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { nestApi } from "@/lib/api-client";
 
 type DirectoryUser = { id: number; name: string; role: string };
 
@@ -17,41 +18,6 @@ type Consent = {
   revokedAt: string | null;
 };
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/nestjs/${path}`, {
-    cache: "no-store",
-    ...init,
-  });
-  const text = await res.text();
-  let data: unknown = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    // Respuesta no JSON: se reporta por status.
-  }
-
-  if (!res.ok) {
-    const message =
-      data &&
-      typeof data === "object" &&
-      "message" in data &&
-      typeof (data as { message: unknown }).message === "string"
-        ? (data as { message: string }).message
-        : `Error ${res.status}`;
-    throw new Error(message);
-  }
-
-  return data as T;
-}
-
-function postJson<T>(path: string, body: unknown) {
-  return request<T>(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
 const ContactsManager = () => {
   const [users, setUsers] = useState<DirectoryUser[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -65,9 +31,9 @@ const ContactsManager = () => {
     setError(null);
     try {
       const [directory, contactRows, consentRows] = await Promise.all([
-        request<DirectoryUser[]>("chat/directory"),
-        request<Contact[]>("chat/contacts"),
-        request<Consent[]>("chat/consents"),
+        nestApi.get<DirectoryUser[]>("chat/directory"),
+        nestApi.get<Contact[]>("chat/contacts"),
+        nestApi.get<Consent[]>("chat/consents"),
       ]);
       setUsers(directory);
       setContacts(contactRows);
@@ -99,9 +65,9 @@ const ContactsManager = () => {
     setError(null);
     try {
       if (!contactIds.has(peerId)) {
-        await postJson("chat/contacts", { contactId: peerId });
+        await nestApi.post("chat/contacts", { contactId: peerId });
       }
-      await postJson("chat/consents", { peerId, granted: true });
+      await nestApi.post("chat/consents", { peerId, granted: true });
       await load(false);
     } catch (err) {
       setError(
@@ -116,7 +82,7 @@ const ContactsManager = () => {
     setPendingId(peerId);
     setError(null);
     try {
-      await postJson("chat/consents", { peerId, granted: false });
+      await nestApi.post("chat/consents", { peerId, granted: false });
       await load(false);
     } catch (err) {
       setError(

@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/socket.io/:path*",
+      "destination": "https://cv-c3837edae917.ewr.prisma.build/socket.io/:path*"
+    }
+  ]
+}

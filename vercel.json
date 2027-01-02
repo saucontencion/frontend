@@ -1,8 +1,16 @@
 {
   "rewrites": [
     {
-      "source": "/socket.io/:path*",
-      "destination": "https://cv-c3837edae917.ewr.prisma.build/socket.io/:path*"
+      "source": "/socket.io/",
+      "destination": "https://cv-c3837edae917.ewr.prisma.build/socket.io/"
+    },
+    {
+      "source": "/socket.io",
+      "destination": "https://cv-c3837edae917.ewr.prisma.build/socket.io/"
+    },
+    {
+      "source": "/socket.io/:path+",
+      "destination": "https://cv-c3837edae917.ewr.prisma.build/socket.io/:path+"
     }
   ]
 }

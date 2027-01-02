@@ -5,15 +5,15 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand-600 text-white border border-brand-700 hover:bg-brand-700 active:bg-brand-800",
+    "bg-action-primary text-white border border-action-primary-border hover:bg-action-primary-hover active:bg-action-primary-active",
   secondary:
-    "bg-white text-carbon-800 border border-brand-600/30 hover:bg-brand-50 active:bg-brand-100",
+    "bg-marfil-50 text-carbon-800 border border-brand-600/30 hover:bg-brand-50 active:bg-brand-100",
   ghost:
     "bg-transparent text-carbon-800 border border-transparent hover:bg-carbon-800/5 active:bg-carbon-800/10",
   danger:
     "bg-danger text-danger-foreground border border-[#8F1B13] hover:bg-[#8F1B13] active:bg-[#74150F]",
   accent:
-    "bg-terracota-500 text-carbon-900 border border-terracota-700 hover:bg-terracota-600 hover:text-white active:bg-terracota-700",
+    "bg-terracota-500 text-carbon-900 border border-terracota-700 hover:bg-terracota-600 hover:text-white active:bg-terracota-700 dark:text-[#141815] dark:hover:text-[#141815]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

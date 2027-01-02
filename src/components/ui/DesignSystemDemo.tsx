@@ -46,7 +46,7 @@ export default function DesignSystemDemo() {
         </h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {palette.map((color) => (
-            <li key={color.hex} className="overflow-hidden rounded-brand border border-brand-600/15 bg-white">
+            <li key={color.hex} className="overflow-hidden rounded-brand border border-brand-600/15 bg-marfil-50">
               <div className={`h-16 ${color.className}`} aria-hidden="true" />
               <div className="p-3">
                 <p className="text-sm font-semibold text-carbon-900">{color.name}</p>

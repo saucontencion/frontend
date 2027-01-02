@@ -51,37 +51,180 @@
   
   --input-bg: rgba(255, 255, 255, 0.9);
   --input-border: #cbd5e1;
+
+  /* Tokens P5 (RGB para soportar modificadores de opacidad de Tailwind) */
+  --p5-brand-50: 238 245 242;
+  --p5-brand-100: 215 231 223;
+  --p5-brand-200: 168 195 181;
+  --p5-brand-300: 127 168 147;
+  --p5-brand-400: 90 140 118;
+  --p5-brand-500: 63 122 100;
+  --p5-brand-600: 47 107 87;
+  --p5-brand-700: 37 86 71;
+  --p5-brand-800: 29 68 56;
+  --p5-brand-900: 22 51 42;
+
+  --p5-terracota-50: 251 241 236;
+  --p5-terracota-100: 243 222 212;
+  --p5-terracota-200: 232 196 178;
+  --p5-terracota-300: 221 164 139;
+  --p5-terracota-400: 210 142 112;
+  --p5-terracota-500: 201 123 90;
+  --p5-terracota-600: 169 97 67;
+  --p5-terracota-700: 135 77 53;
+  --p5-terracota-800: 101 58 40;
+  --p5-terracota-900: 71 40 28;
+
+  --p5-marfil-50: 254 253 251;
+  --p5-marfil-100: 250 248 244;
+  --p5-marfil-200: 241 236 227;
+  --p5-marfil-300: 229 222 209;
+  --p5-marfil-400: 213 204 187;
+  --p5-marfil-500: 190 179 160;
+
+  --p5-carbon-50: 242 244 243;
+  --p5-carbon-100: 221 226 223;
+  --p5-carbon-200: 188 197 192;
+  --p5-carbon-300: 145 158 151;
+  --p5-carbon-400: 107 122 114;
+  --p5-carbon-500: 76 91 83;
+  --p5-carbon-600: 57 70 63;
+  --p5-carbon-700: 43 53 48;
+  --p5-carbon-800: 31 36 33;
+  --p5-carbon-900: 20 24 21;
+
+  --p5-success: 63 143 107;
+  --p5-success-soft: 231 244 238;
+  --p5-success-border: 183 223 204;
+  --p5-success-foreground: 20 24 21;
+  --p5-success-strong: 37 89 67;
+
+  --p5-warning: 183 121 31;
+  --p5-warning-soft: 251 243 228;
+  --p5-warning-border: 234 211 167;
+  --p5-warning-foreground: 20 24 21;
+  --p5-warning-strong: 122 78 18;
+
+  --p5-danger: 180 35 24;
+  --p5-danger-soft: 251 233 231;
+  --p5-danger-border: 240 189 184;
+  --p5-danger-foreground: 255 255 255;
+  --p5-danger-strong: 138 27 19;
+
+  --p5-info: 74 111 165;
+  --p5-info-soft: 234 240 248;
+  --p5-info-border: 191 208 231;
+  --p5-info-foreground: 255 255 255;
+  --p5-info-strong: 49 81 127;
+
+  /* Superficie de acción sólida: mantiene texto blanco legible en ambos temas */
+  --p5-action-primary: 47 107 87;
+  --p5-action-primary-hover: 37 86 71;
+  --p5-action-primary-active: 29 68 56;
+  --p5-action-primary-border: 37 86 71;
 }
 
 .dark-mode {
-  --bg-gradient: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 60%, #090d16 100%);
-  --bg-color: #0f172a;
-  --surface-color: rgba(30, 41, 59, 0.7);
-  --surface-border: rgba(51, 65, 85, 0.6);
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-light: #64748b;
+  --bg-gradient: radial-gradient(circle at 50% 0%, #1b2a24 0%, #111714 60%, #0b0f0d 100%);
+  --bg-color: #111714;
+  --surface-color: rgba(24, 32, 28, 0.88);
+  --surface-border: rgba(208, 216, 212, 0.14);
+  --text-main: #f5f7f6;
+  --text-muted: #b7c2bc;
+  --text-light: #8e9d95;
   
-  --primary: #6366f1;
-  --primary-hover: #4f46e5;
-  --primary-light: rgba(99, 102, 241, 0.15);
-  --primary-gradient: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+  --primary: #7ac0a4;
+  --primary-hover: #9ad1b8;
+  --primary-light: rgba(122, 192, 164, 0.15);
+  --primary-gradient: linear-gradient(135deg, #3f8c71 0%, #2f6b57 100%);
   
-  --accent: #38bdf8;
-  --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #c084fc 100%);
+  --accent: #d28e70;
+  --accent-gradient: linear-gradient(135deg, #d28e70 0%, #9ad1b8 100%);
   
   --danger: #f87171;
   --danger-hover: #ef4444;
   --success: #34d399;
   
-  --navbar-bg: rgba(15, 23, 42, 0.75);
-  --navbar-border: rgba(51, 65, 85, 0.7);
+  --navbar-bg: rgba(17, 23, 20, 0.8);
+  --navbar-border: rgba(208, 216, 212, 0.12);
   
   --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
-  --card-hover-shadow: 0 20px 30px -10px rgba(99, 102, 241, 0.25);
+  --card-hover-shadow: 0 20px 30px -10px rgba(122, 192, 164, 0.25);
   
-  --input-bg: rgba(30, 41, 59, 0.8);
-  --input-border: #475569;
+  --input-bg: rgba(24, 32, 28, 0.9);
+  --input-border: #4a5b52;
+
+  /* Tokens P5 en modo oscuro: superficies cálidas, texto claro y acentos legibles */
+  --color-verde-profundo: #9AD1B8;
+
+  --p5-brand-50: 23 42 35;
+  --p5-brand-100: 30 58 48;
+  --p5-brand-200: 42 81 67;
+  --p5-brand-300: 62 111 92;
+  --p5-brand-400: 94 146 124;
+  --p5-brand-500: 127 179 156;
+  --p5-brand-600: 122 192 164;
+  --p5-brand-700: 154 209 184;
+  --p5-brand-800: 184 224 204;
+  --p5-brand-900: 214 240 228;
+
+  --p5-terracota-50: 46 30 23;
+  --p5-terracota-100: 61 40 30;
+  --p5-terracota-200: 79 51 39;
+  --p5-terracota-300: 122 74 53;
+  --p5-terracota-400: 168 98 69;
+  --p5-terracota-500: 210 142 112;
+  --p5-terracota-600: 223 160 134;
+  --p5-terracota-700: 233 180 159;
+  --p5-terracota-800: 242 205 191;
+  --p5-terracota-900: 250 230 221;
+
+  --p5-marfil-50: 24 32 28;
+  --p5-marfil-100: 17 23 20;
+  --p5-marfil-200: 27 36 32;
+  --p5-marfil-300: 37 49 43;
+  --p5-marfil-400: 51 66 58;
+  --p5-marfil-500: 74 91 82;
+
+  --p5-carbon-50: 28 37 33;
+  --p5-carbon-100: 40 51 46;
+  --p5-carbon-200: 58 71 64;
+  --p5-carbon-300: 90 106 97;
+  --p5-carbon-400: 126 142 133;
+  --p5-carbon-500: 155 169 162;
+  --p5-carbon-600: 183 194 188;
+  --p5-carbon-700: 208 216 212;
+  --p5-carbon-800: 231 236 234;
+  --p5-carbon-900: 245 247 246;
+
+  --p5-success: 79 174 134;
+  --p5-success-soft: 23 46 37;
+  --p5-success-border: 43 91 71;
+  --p5-success-foreground: 242 247 244;
+  --p5-success-strong: 154 217 188;
+
+  --p5-warning: 201 138 42;
+  --p5-warning-soft: 51 40 21;
+  --p5-warning-border: 107 85 36;
+  --p5-warning-foreground: 251 243 228;
+  --p5-warning-strong: 240 194 122;
+
+  --p5-danger: 217 72 61;
+  --p5-danger-soft: 58 27 24;
+  --p5-danger-border: 110 50 44;
+  --p5-danger-foreground: 255 255 255;
+  --p5-danger-strong: 246 163 155;
+
+  --p5-info: 110 147 199;
+  --p5-info-soft: 24 37 54;
+  --p5-info-border: 49 73 106;
+  --p5-info-foreground: 255 255 255;
+  --p5-info-strong: 169 196 232;
+
+  --p5-action-primary: 47 107 87;
+  --p5-action-primary-hover: 37 86 71;
+  --p5-action-primary-active: 29 68 56;
+  --p5-action-primary-border: 37 86 71;
 }
 
 * {

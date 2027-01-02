@@ -4,17 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { APP_NAV_ITEMS, NavIcon } from "@/components/ui/nav-icons";
 import type { NavItem } from "@/components/ui/nav-icons";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 export default function SideNav({
   heading = "Florece",
   items = APP_NAV_ITEMS,
   label = "Navegación principal",
   footer,
+  showThemeToggle = true,
 }: {
   heading?: string;
   items?: NavItem[];
   label?: string;
   footer?: React.ReactNode;
+  showThemeToggle?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -51,6 +54,11 @@ export default function SideNav({
             })}
           </ul>
         </nav>
+        {showThemeToggle && (
+          <div className="mt-4 flex justify-start border-t border-brand-600/10 pt-4">
+            <ThemeToggle />
+          </div>
+        )}
         {footer && <div className="mt-4 border-t border-brand-600/10 pt-4">{footer}</div>}
       </div>
     </aside>

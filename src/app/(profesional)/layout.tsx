@@ -1,6 +1,7 @@
 import Link from "next/link";
 import SideNav from "@/components/ui/SideNav";
 import type { NavItem } from "@/components/ui/nav-icons";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 const professionalItems: NavItem[] = [
   { href: "/profesional", label: "Panel", icon: "dashboard" },
@@ -18,6 +19,7 @@ export default function ProfessionalLayout({
         heading="Florece Profesional"
         items={professionalItems}
         label="Navegación del panel profesional"
+        showThemeToggle={false}
         footer={
           <Link
             href="/"
@@ -43,9 +45,12 @@ export default function ProfessionalLayout({
               </Link>
             ))}
           </nav>
-          <span className="hidden rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 md:inline-flex">
-            B2B · Profesionales
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="hidden rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 md:inline-flex">
+              B2B · Profesionales
+            </span>
+            <ThemeToggle />
+          </div>
         </div>
         <main id="contenido" className="flex-1 p-4 sm:p-6">
           {children}

@@ -7,10 +7,10 @@ const variantClasses: Record<BadgeVariant, string> = {
   brand: "bg-brand-50 text-brand-800 border-brand-600/25",
   accent: "bg-terracota-50 text-terracota-800 border-terracota-600/25",
   neutral: "bg-carbon-50 text-carbon-700 border-carbon-200",
-  success: "bg-success-soft text-[#255943] border-success-border",
-  warning: "bg-warning-soft text-[#7A4E12] border-warning-border",
-  danger: "bg-danger-soft text-[#8A1B13] border-danger-border",
-  info: "bg-info-soft text-[#31517F] border-info-border",
+  success: "bg-success-soft text-success-strong border-success-border",
+  warning: "bg-warning-soft text-warning-strong border-warning-border",
+  danger: "bg-danger-soft text-danger-strong border-danger-border",
+  info: "bg-info-soft text-info-strong border-info-border",
 };
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {

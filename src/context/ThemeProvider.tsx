@@ -13,20 +13,15 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [darkMode, setDarkMode] = useState(false);
   const [isClient, setIsClient] = useState(false);
 
-  // Evitar hydration mismatch
+  // Leer preferencia guardada antes de marcar el cliente como listo,
+  // evitando escribir un valor incorrecto durante la hidratación.
   useEffect(() => {
+    const stored = localStorage.getItem("dark-mode");
+    if (stored !== null) {
+      setDarkMode(stored === "true");
+    }
     setIsClient(true);
   }, []);
-
-  // Leer dark mode desde localStorage
-  useEffect(() => {
-    if (isClient) {
-      const stored = localStorage.getItem('dark-mode');
-      if (stored) {
-        setDarkMode(stored === 'true');
-      }
-    }
-  }, [isClient]);
 
   // Aplicar el tema al body
   useEffect(() => {

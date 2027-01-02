@@ -68,9 +68,11 @@ const RegisterPage = () => {
 
             <form onSubmit={handleSubmit} className="d-flex flex-column gap-3">
               <div>
-                <label className="form-label fw-medium small">Nombre</label>
+                <label htmlFor="register-name" className="form-label fw-medium small">Nombre</label>
                 <input
+                  id="register-name"
                   type="text"
+                  autoComplete="name"
                   placeholder="Tu nombre"
                   name="name"
                   className="form-control"
@@ -81,9 +83,11 @@ const RegisterPage = () => {
               </div>
 
               <div>
-                <label className="form-label fw-medium small">Correo Electrónico</label>
+                <label htmlFor="register-email" className="form-label fw-medium small">Correo Electrónico</label>
                 <input
+                  id="register-email"
                   type="email"
+                  autoComplete="email"
                   placeholder="tu@ejemplo.com"
                   name="email"
                   className="form-control"
@@ -94,9 +98,11 @@ const RegisterPage = () => {
               </div>
 
               <div>
-                <label className="form-label fw-medium small">Contraseña</label>
+                <label htmlFor="register-password" className="form-label fw-medium small">Contraseña</label>
                 <input
+                  id="register-password"
                   type="password"
+                  autoComplete="new-password"
                   placeholder="••••••••"
                   name="password"
                   className="form-control"
@@ -120,7 +126,7 @@ const RegisterPage = () => {
               )}
 
               {success && !emailFailed && (
-                <div className="alert alert-success mb-0 py-2 rounded-3 small">
+                <div className="alert alert-success mb-0 py-2 rounded-3 small" role="status" aria-live="polite">
                   {success}{" "}
                   <Link href="/login" style={{ fontWeight: 600 }}>
                     Ir a iniciar sesión
@@ -136,7 +142,7 @@ const RegisterPage = () => {
               )}
 
               {errors.length > 0 && (
-                <div className="alert alert-danger mb-0 py-2 rounded-3">
+                <div className="alert alert-danger mb-0 py-2 rounded-3" role="alert" aria-live="polite">
                   <ul className="mb-0 small">
                     {errors.map((error) => (
                       <li key={error}>{error}</li>

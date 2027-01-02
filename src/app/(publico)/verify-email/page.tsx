@@ -78,9 +78,11 @@ function VerifyEmailContent() {
 
             <form onSubmit={handleResend} className="d-flex flex-column gap-3">
               <div>
-                <label className="form-label fw-medium small">Correo Electrónico</label>
+                <label htmlFor="verify-email" className="form-label fw-medium small">Correo Electrónico</label>
                 <input
+                  id="verify-email"
                   type="email"
+                  autoComplete="email"
                   placeholder="tu@ejemplo.com"
                   name="email"
                   className="form-control"
@@ -91,13 +93,13 @@ function VerifyEmailContent() {
               </div>
 
               {sent && (
-                <div className="alert alert-success mb-0 py-2 rounded-3 small">
+                <div className="alert alert-success mb-0 py-2 rounded-3 small" role="status" aria-live="polite">
                   Si la cuenta existe y no está verificada, reenviamos el correo.
                 </div>
               )}
 
               {error && (
-                <div className="alert alert-danger mb-0 py-2 rounded-3 small">
+                <div className="alert alert-danger mb-0 py-2 rounded-3 small" role="alert" aria-live="polite">
                   {error}
                 </div>
               )}

@@ -5,8 +5,22 @@
 @tailwind utilities;
 
 :root {
-  --font-sans: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  
+  /* Tipografía de marca (next/font sobreescribe estas variables en <body>) */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+
+  /* Tokens de marca Florece (hex exactos del manual) */
+  --color-verde-profundo: #2F6B57;
+  --color-verde-claro: #A8C3B5;
+  --color-terracota: #C97B5A;
+  --color-marfil: #FAF8F4;
+  --color-carbon: #1F2421;
+  --color-exito: #3F8F6B;
+  --color-alerta: #B7791F;
+  --color-peligro: #B42318;
+  --color-info: #4A6FA5;
+  --radius-brand: 12px;
+
   /* Palette - Light Mode */
   --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #edf2f7 50%, #e2e8f0 100%);
   --bg-color: #f8fafc;
@@ -110,10 +124,29 @@ body {
 }
 
 /* Base Headings & Text */
+h1, h2, h3 {
+  font-family: var(--font-serif);
+}
+
 h1, h2, h3, h4, h5, h6 {
   color: var(--text-main);
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+/* Foco visible global para navegación por teclado (WCAG 2.2 AA) */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-verde-profundo);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 p {

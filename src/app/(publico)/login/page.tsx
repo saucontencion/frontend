@@ -87,9 +87,11 @@ function LoginContent() {
 
             <form onSubmit={handleSubmit} className="d-flex flex-column gap-3">
               <div>
-                <label className="form-label fw-medium small">Correo Electrónico</label>
+                <label htmlFor="login-email" className="form-label fw-medium small">Correo Electrónico</label>
                 <input
+                  id="login-email"
                   type="email"
+                  autoComplete="email"
                   placeholder="tu@ejemplo.com"
                   name="email"
                   className="form-control"
@@ -100,9 +102,11 @@ function LoginContent() {
               </div>
 
               <div>
-                <label className="form-label fw-medium small">Contraseña</label>
+                <label htmlFor="login-password" className="form-label fw-medium small">Contraseña</label>
                 <input
+                  id="login-password"
                   type="password"
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   name="password"
                   className="form-control"
@@ -113,7 +117,7 @@ function LoginContent() {
               </div>
 
               {errors.length > 0 && (
-                <div className="alert alert-danger mb-0 py-2 rounded-3">
+                <div className="alert alert-danger mb-0 py-2 rounded-3" role="alert" aria-live="polite">
                   <ul className="mb-0 small">
                     {errors.map((error) => (
                       <li key={error}>{error}</li>

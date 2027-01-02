@@ -3,10 +3,12 @@
 import { useSession } from "next-auth/react";
 import { useState } from "react";
 import SetPasswordForm from "@/components/SetPasswordForm";
+import { nestApi } from "@/lib/api-client";
 
 const Dashboard = () => {
   const { data: session, status } = useSession();
   const [datares, setdatares] = useState<{ id: number; name: string }[]>();
+  const [error, setError] = useState<string | null>(null);
 
   if (status === "loading") {
     return (
@@ -35,9 +37,15 @@ const Dashboard = () => {
   }
 
   const getCats = async () => {
-    const res = await fetch(`api/nestjs/cats`);
-    const data = await res.json();
-    setdatares(data);
+    setError(null);
+    try {
+      const data = await nestApi.get<{ id: number; name: string }[]>("cats");
+      setdatares(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "No se pudo obtener la respuesta del backend."
+      );
+    }
   };
 
   return (
@@ -79,6 +87,11 @@ const Dashboard = () => {
             <div className="col-md-6">
               <div className="glass-card p-4 h-100">
                 <h5 className="fw-bold mb-3">Datos del Backend (NestJS)</h5>
+                {error && (
+                  <div className="alert alert-danger small" role="alert">
+                    {error}
+                  </div>
+                )}
                 {datares ? (
                   <pre className="terminal-block">
                     <code>{JSON.stringify(datares, null, 2)}</code>

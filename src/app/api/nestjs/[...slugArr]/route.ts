@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { userExists } from "@/lib/active-user";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { signUserToken } from "@/lib/user-jwt";
 
@@ -60,6 +61,10 @@ async function proxy(req: Request, { params }: RouteContext) {
     );
   }
 
+  if (!(await userExists(sub))) {
+    return jsonResponse({ error: "Unauthorized" }, 401);
+  }
+
   if (!BACKEND_URL) {
     return jsonResponse({ error: "Backend not configured" }, 500);
   }
@@ -118,3 +123,4 @@ async function proxy(req: Request, { params }: RouteContext) {
 export const GET = proxy;
 export const POST = proxy;
 export const PATCH = proxy;
+export const DELETE = proxy;
